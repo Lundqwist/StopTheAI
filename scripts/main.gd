@@ -5,8 +5,5 @@ extends Node3D
 
 
 func _ready() -> void:
-	runner.crossed.connect(_on_runner_crossed)
-
-
-func _on_runner_crossed() -> void:
-	print("AI crossed the platform")
+	runner.crossed.connect(func(): print("AI crossed the platform"))
+	runner.knocked_off.connect(func(): print("AI knocked off"))
