@@ -14,6 +14,19 @@ const KNOCK_DECAY := 3.0
 
 var _done := false
 var _knock := Vector3.ZERO
+var _start: Transform3D
+
+
+func _ready() -> void:
+	_start = global_transform
+
+
+## Puts the runner back at the start for a new round.
+func reset() -> void:
+	global_transform = _start
+	velocity = Vector3.ZERO
+	_knock = Vector3.ZERO
+	_done = false
 
 
 ## Called by a ball. `impulse` is a velocity that fades over time.
