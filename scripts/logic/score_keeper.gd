@@ -1,9 +1,11 @@
 class_name ScoreKeeper
 extends RefCounted
-## Keeps the score and round count, and saves them to a file.
+## Keeps the score and round count of the current run, and the best score, which is saved to a file.
 
 const KNOCKOFF_POINTS := 100
 const CROSSED_POINTS := -50
+## A run asks whether to go on after this many rounds.
+const ROUNDS_PER_BATCH := 10
 
 var score := 0
 ## Rounds finished so far.
@@ -25,24 +27,33 @@ func add_ai_crossed() -> void:
 	_finish_round(CROSSED_POINTS)
 
 
+## True when the rounds played so far fill a batch of 10 (10, 20, ...).
+func batch_done() -> bool:
+	return round > 0 and round % ROUNDS_PER_BATCH == 0
+
+
+## The round number the current batch ends with (10 while playing rounds 1 to 10, then 20, ...).
+func batch_end() -> int:
+	return (round / ROUNDS_PER_BATCH + 1) * ROUNDS_PER_BATCH
+
+
 func reset() -> void:
 	score = 0
 	round = 0
 	best = 0
 
 
-## Saves to `path`. Does nothing if the path is empty.
+## Saves the best score to `path`. Does nothing if the path is empty.
 func save() -> Error:
 	if path.is_empty():
 		return OK
 	var cfg := ConfigFile.new()
-	cfg.set_value("score", "score", score)
-	cfg.set_value("score", "round", round)
 	cfg.set_value("score", "best", best)
 	return cfg.save(path)
 
 
-## Loads from `path`. A missing or broken file keeps the current values.
+## Loads the best score from `path`. A run always starts at 0, so the run score is not loaded.
+## A missing or broken file keeps the current values.
 func load_saved() -> Error:
 	if path.is_empty():
 		return ERR_FILE_NOT_FOUND
@@ -50,8 +61,6 @@ func load_saved() -> Error:
 	var err := cfg.load(path)
 	if err != OK:
 		return err
-	score = int(cfg.get_value("score", "score", 0))
-	round = int(cfg.get_value("score", "round", 0))
 	best = int(cfg.get_value("score", "best", 0))
 	return OK
 
