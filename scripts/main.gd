@@ -3,6 +3,8 @@ extends Node3D
 ## then the AI starts again. Esc pauses.
 
 signal score_changed
+## The player chose Done after a batch of rounds.
+signal run_finished(score: int, rounds: int)
 
 const MENU_SCENE := "res://scenes/menu.tscn"
 
@@ -18,6 +20,7 @@ var _trauma := 0.0
 @onready var placer: CannonPlacer = $CannonPlacer
 @onready var hud: Hud = $Hud
 @onready var pause_menu: PauseMenu = $PauseMenu
+@onready var run_end: RunEnd = $RunEnd
 
 
 func _ready() -> void:
@@ -30,6 +33,7 @@ func _ready() -> void:
 	runner.knocked_off.connect(_on_knocked_off)
 	placer.cannons_changed.connect(_refresh_hud)
 	runner.hit_received.connect(shake.bind(0.5))
+	run_end.menu_requested.connect(_go_to_menu)
 	pause_menu.resume_requested.connect(toggle_pause)
 	pause_menu.main_menu_requested.connect(_go_to_menu)
 	pause_menu.quit_requested.connect(func(): get_tree().quit())
@@ -88,9 +92,26 @@ func _end_round(message: String) -> void:
 	await get_tree().create_timer(round_pause).timeout
 	for ball in get_tree().get_nodes_in_group("balls"):
 		ball.queue_free()
-	runner.reset()
 	hud.hide_banner()
+	if score.batch_done() and not await _ask_to_continue():
+		return
+	runner.reset()
 	_refresh_hud()
+
+
+## Asks whether to play 10 more rounds. The game is paused while the question is open.
+## Returns true to go on; false when the run is finished (the result stays on screen).
+func _ask_to_continue() -> bool:
+	run_end.show_question(score.score, score.round)
+	get_tree().paused = true
+	var more: bool = await run_end.answered
+	if more:
+		run_end.visible = false
+		get_tree().paused = false
+		return true
+	run_finished.emit(score.score, score.round)
+	run_end.show_result(score.score, score.round)
+	return false
 
 
 func _refresh_hud() -> void:

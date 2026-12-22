@@ -6,7 +6,7 @@ extends CanvasLayer
 func show_state(score: ScoreKeeper, skill: float, cannons: int, max_cannons: int) -> void:
 	%Score.text = "Score %d" % score.score
 	%Best.text = "Best %d" % score.best
-	%Round.text = "Round %d" % (score.round + 1)
+	%Round.text = "Round %d / %d" % [score.round + 1, score.batch_end()]
 	%Skill.value = skill * 100.0
 	%Cannons.text = "Cannons %d / %d" % [cannons, max_cannons]
 

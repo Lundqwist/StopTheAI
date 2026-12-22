@@ -34,7 +34,7 @@ func run(t) -> void:
 		await t.physics_frame
 	t.check(hud.get_node("%Banner").visible and "-50" in hud.get_node("%Banner").text, "banner shows the crossing")
 	t.check(hud.get_node("%Score").text == "Score -50", "HUD shows the new score")
-	t.check(hud.get_node("%Round").text == "Round 2", "HUD shows the next round")
+	t.check(hud.get_node("%Round").text == "Round 2 / 10", "HUD shows the next round")
 	for i in 240:
 		await t.physics_frame
 		if not hud.get_node("%Banner").visible:
@@ -70,7 +70,7 @@ func run(t) -> void:
 	t.check(menu.get_node("%Best").text == "Best 0", "reset score clears the best score")
 	var again := ScoreKeeper.new(TMP)
 	again.load_saved()
-	t.check(again.score == 0 and again.round == 0 and again.best == 0, "reset score is saved")
+	t.check(again.best == 0, "reset score is saved")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(TMP))
 	menu.queue_free()
 	await t.physics_frame

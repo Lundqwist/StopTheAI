@@ -7,6 +7,7 @@
 [ext_resource type="PackedScene" path="res://assets/models/runner.glb" id="5"]
 [ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="6"]
 [ext_resource type="PackedScene" path="res://scenes/pause_menu.tscn" id="7"]
+[ext_resource type="PackedScene" path="res://scenes/run_end.tscn" id="8"]
 
 [sub_resource type="BoxShape3D" id="BoxShape_platform"]
 size = Vector3(20, 0.5, 4)
@@ -75,3 +76,5 @@ script = ExtResource("3")
 [node name="Hud" parent="." instance=ExtResource("6")]
 
 [node name="PauseMenu" parent="." instance=ExtResource("7")]
+
+[node name="RunEnd" parent="." instance=ExtResource("8")]
