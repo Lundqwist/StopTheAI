@@ -33,11 +33,13 @@ func _ready() -> void:
 
 func _on_crossed() -> void:
 	score.add_ai_crossed()
+	runner.brain.end_round(true)
 	_end_round("The AI crossed!")
 
 
 func _on_knocked_off() -> void:
 	score.add_knockoff()
+	runner.brain.end_round(false)
 	_end_round("Knocked off!")
 
 
@@ -53,4 +55,4 @@ func _end_round(message: String) -> void:
 
 
 func _update_label(message := "") -> void:
-	_label.text = "Score %d   Best %d   Round %d   %s" % [score.score, score.best, score.round + 1, message]
+	_label.text = "Score %d   Best %d   Round %d   AI skill %d%%   %s" % [score.score, score.best, score.round + 1, int(runner.brain.skill() * 100), message]

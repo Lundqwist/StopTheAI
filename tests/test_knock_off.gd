@@ -21,6 +21,7 @@ func run(t) -> void:
 	# A ball on the runner's path knocks it off.
 	var main := await _make_main(t)
 	var runner: AIRunner = main.get_node("AIRunner")
+	runner.brain_enabled = false
 	var knocked := [false]
 	runner.knocked_off.connect(func(): knocked[0] = true)
 	var ball: Ball = load("res://scenes/ball.tscn").instantiate()

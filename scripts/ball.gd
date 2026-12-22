@@ -24,6 +24,6 @@ func _on_body_entered(body: Node) -> void:
 		return
 	_spent = true
 	var runner := body as AIRunner
-	runner.hit(linear_velocity * KNOCK_FACTOR)
+	runner.hit(linear_velocity * KNOCK_FACTOR, get_instance_id())
 	hit_ai.emit(runner)
 	queue_free()

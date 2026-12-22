@@ -23,6 +23,7 @@ func run(t) -> void:
 	var main := await _make_main(t)
 	var placer: CannonPlacer = main.get_node("CannonPlacer")
 	var runner: AIRunner = main.get_node("AIRunner")
+	runner.brain_enabled = false
 
 	t.check(placer.place_at(Vector3(0, 0, 0)) == null, "placer refuses the platform")
 	var cannon := placer.place_at(Vector3(-6, 0, 3.5))
