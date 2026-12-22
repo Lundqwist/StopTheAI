@@ -61,6 +61,7 @@ func run(t) -> void:
 	keeper.add_knockoff()
 	keeper.add_knockoff()
 	keeper.save()
+	FakeLounge.install('{"error":"not_logged_in"}')
 	var menu: Control = load("res://scenes/menu.tscn").instantiate()
 	menu.save_path = TMP
 	t.root.add_child(menu)

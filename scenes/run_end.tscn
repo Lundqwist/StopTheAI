@@ -51,6 +51,14 @@ theme_override_font_sizes/font_size = 24
 text = "Score 0"
 horizontal_alignment = 1
 
+[node name="Note" type="Label" parent="Root/Center/Box"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(520, 0)
+layout_mode = 2
+text = ""
+horizontal_alignment = 1
+autowrap_mode = 3
+
 [node name="More" type="Button" parent="Root/Center/Box"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(260, 48)

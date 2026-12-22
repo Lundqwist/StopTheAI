@@ -28,45 +28,89 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="Box" type="VBoxContainer" parent="Center"]
+[node name="Columns" type="HBoxContainer" parent="Center"]
+layout_mode = 2
+theme_override_constants/separation = 70
+
+[node name="Left" type="VBoxContainer" parent="Center/Columns"]
+custom_minimum_size = Vector2(420, 0)
 layout_mode = 2
 theme_override_constants/separation = 14
 
-[node name="Title" type="Label" parent="Center/Box"]
+[node name="Title" type="Label" parent="Center/Columns/Left"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 64
 text = "StopTheAI"
 horizontal_alignment = 1
 
-[node name="Tagline" type="Label" parent="Center/Box"]
+[node name="Tagline" type="Label" parent="Center/Columns/Left"]
+custom_minimum_size = Vector2(420, 0)
 layout_mode = 2
 text = "Place cannons. Knock the AI off the platform before it learns to dodge."
 horizontal_alignment = 1
+autowrap_mode = 3
 
-[node name="Best" type="Label" parent="Center/Box"]
+[node name="Best" type="Label" parent="Center/Columns/Left"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 22
 text = "Best 0"
 horizontal_alignment = 1
 
-[node name="Play" type="Button" parent="Center/Box"]
+[node name="Login" type="Label" parent="Center/Columns/Left"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(420, 0)
+layout_mode = 2
+text = "Checking LunaLounge..."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Retry" type="Button" parent="Center/Columns/Left"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(220, 40)
+layout_mode = 2
+size_flags_horizontal = 4
+text = "Retry login"
+
+[node name="Play" type="Button" parent="Center/Columns/Left"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(220, 48)
 layout_mode = 2
 size_flags_horizontal = 4
 text = "Play"
 
-[node name="Reset" type="Button" parent="Center/Box"]
+[node name="Reset" type="Button" parent="Center/Columns/Left"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(220, 48)
 layout_mode = 2
 size_flags_horizontal = 4
 text = "Reset score"
 
-[node name="Quit" type="Button" parent="Center/Box"]
+[node name="Quit" type="Button" parent="Center/Columns/Left"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(220, 48)
 layout_mode = 2
 size_flags_horizontal = 4
 text = "Quit"
+
+[node name="Right" type="VBoxContainer" parent="Center/Columns"]
+custom_minimum_size = Vector2(430, 0)
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="ListTitle" type="Label" parent="Center/Columns/Right"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 32
+text = "Highscores"
+
+[node name="ListStatus" type="Label" parent="Center/Columns/Right"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Loading the list..."
+
+[node name="Rows" type="GridContainer" parent="Center/Columns/Right"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 22
+theme_override_constants/v_separation = 6
+columns = 4

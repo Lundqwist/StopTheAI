@@ -20,13 +20,22 @@ func show_question(score: int, rounds: int) -> void:
 	%More.visible = true
 	%Done.visible = true
 	%Menu.visible = false
+	%Note.visible = false
 	visible = true
 
 
-func show_result(score: int, rounds: int) -> void:
+func show_result(score: int, rounds: int, note := "") -> void:
 	%Title.text = "Run finished"
 	%Info.text = "Score %d after %d rounds" % [score, rounds]
+	%Note.text = note
+	%Note.visible = not note.is_empty()
 	%More.visible = false
 	%Done.visible = false
 	%Menu.visible = true
 	visible = true
+
+
+## The line under the result about the highscore list.
+func set_note(note: String) -> void:
+	%Note.text = note
+	%Note.visible = not note.is_empty()
