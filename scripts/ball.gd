@@ -1,0 +1,28 @@
+class_name Ball
+extends RigidBody3D
+## A ball shot by the player. Knocks the AI runner when it touches it.
+
+signal hit_ai(runner: AIRunner)
+
+const LIFETIME := 4.0
+## How much of the ball's velocity is passed to the runner as knockback.
+const KNOCK_FACTOR := 0.8
+
+var _spent := false
+
+
+func _ready() -> void:
+	contact_monitor = true
+	max_contacts_reported = 4
+	body_entered.connect(_on_body_entered)
+	get_tree().create_timer(LIFETIME).timeout.connect(queue_free)
+
+
+func _on_body_entered(body: Node) -> void:
+	if _spent or not body is AIRunner:
+		return
+	_spent = true
+	var runner := body as AIRunner
+	runner.hit(linear_velocity * KNOCK_FACTOR)
+	hit_ai.emit(runner)
+	queue_free()

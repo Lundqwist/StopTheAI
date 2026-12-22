@@ -1,7 +1,9 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/ai_runner.gd" id="2"]
+
+[ext_resource type="Script" path="res://scripts/player_cannon.gd" id="3"]
 
 [sub_resource type="BoxMesh" id="BoxMesh_platform"]
 size = Vector3(20, 0.5, 4)
@@ -16,6 +18,9 @@ height = 1.6
 [sub_resource type="CapsuleShape3D" id="CapsuleShape_runner"]
 radius = 0.3
 height = 1.6
+
+[sub_resource type="BoxMesh" id="BoxMesh_cannon"]
+size = Vector3(0.4, 0.4, 1.2)
 
 [sub_resource type="Environment" id="Env"]
 background_mode = 1
@@ -54,3 +59,10 @@ mesh = SubResource("CapsuleMesh_runner")
 
 [node name="Shape" type="CollisionShape3D" parent="AIRunner"]
 shape = SubResource("CapsuleShape_runner")
+
+[node name="Cannon" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 9)
+script = ExtResource("3")
+
+[node name="Mesh" type="MeshInstance3D" parent="Cannon"]
+mesh = SubResource("BoxMesh_cannon")
