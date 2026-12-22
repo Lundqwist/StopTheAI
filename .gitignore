@@ -1,0 +1,16 @@
+# Godot
+.godot/
+*.translation
+build/
+export/
+*.import~
+export_presets.cfg.bak
+
+# Blender
+*.blend1
+*.blend2
+
+# OS / editor
+Thumbs.db
+.DS_Store
+.vscode/
