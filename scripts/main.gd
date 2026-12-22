@@ -12,6 +12,8 @@ var round_pause := 2.0
 var save_path := "user://save.cfg"
 var score: ScoreKeeper
 
+var _trauma := 0.0
+
 @onready var runner: AIRunner = $AIRunner
 @onready var placer: CannonPlacer = $CannonPlacer
 @onready var hud: Hud = $Hud
@@ -27,10 +29,23 @@ func _ready() -> void:
 	runner.crossed.connect(_on_crossed)
 	runner.knocked_off.connect(_on_knocked_off)
 	placer.cannons_changed.connect(_refresh_hud)
+	runner.hit_received.connect(shake.bind(0.5))
 	pause_menu.resume_requested.connect(toggle_pause)
 	pause_menu.main_menu_requested.connect(_go_to_menu)
 	pause_menu.quit_requested.connect(func(): get_tree().quit())
 	_refresh_hud()
+
+
+func _process(delta: float) -> void:
+	_trauma = maxf(_trauma - 1.5 * delta, 0.0)
+	var amount := _trauma * _trauma * 0.5
+	$Camera.h_offset = randf_range(-1.0, 1.0) * amount
+	$Camera.v_offset = randf_range(-1.0, 1.0) * amount
+
+
+## Shakes the camera. `amount` is 0 to 1 and fades out in a moment.
+func shake(amount: float) -> void:
+	_trauma = minf(_trauma + amount, 1.0)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -51,12 +66,16 @@ func _go_to_menu() -> void:
 
 func _on_crossed() -> void:
 	score.add_ai_crossed()
+	Sfx.play(self, "cross")
 	runner.brain.end_round(true)
 	_end_round("The AI crossed!  %d" % ScoreKeeper.CROSSED_POINTS)
 
 
 func _on_knocked_off() -> void:
 	score.add_knockoff()
+	Sfx.play(self, "fall")
+	Effects.burst(self, runner.global_position + Vector3(0, 0.5, 0), Color(0.6, 0.85, 1.0), 30, 5.0)
+	shake(0.8)
 	runner.brain.end_round(false)
 	_end_round("Knocked off!  +%d" % ScoreKeeper.KNOCKOFF_POINTS)
 

@@ -4,6 +4,8 @@ extends CharacterBody3D
 
 signal crossed
 signal knocked_off
+## Emitted when a ball hits the runner.
+signal hit_received
 
 const SPEED := 2.5
 const FINISH_X := 9.0
@@ -54,6 +56,7 @@ func hit(impulse: Vector3, ball_id: int = -1) -> void:
 	if _done:
 		return
 	brain.record_hit(global_position, ball_id)
+	hit_received.emit()
 	_knock += Vector3(impulse.x, 0.0, impulse.z)
 
 
