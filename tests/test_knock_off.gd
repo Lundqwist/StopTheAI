@@ -4,6 +4,7 @@ extends RefCounted
 
 func _make_main(t) -> Node3D:
 	var main: Node3D = load("res://scenes/main.tscn").instantiate()
+	main.save_path = ""
 	t.root.add_child(main)
 	await t.physics_frame
 	return main
@@ -41,3 +42,4 @@ func run(t) -> void:
 	t.check(cannon.fire_at(Vector3(0, 0.85, 0)) != null, "first shot fires")
 	t.check(cannon.fire_at(Vector3(0, 0.85, 0)) == null, "second shot is on cooldown")
 	main.queue_free()
+	await t.physics_frame

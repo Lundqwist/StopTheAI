@@ -4,6 +4,7 @@ extends RefCounted
 
 func run(t) -> void:
 	var main: Node3D = load("res://scenes/main.tscn").instantiate()
+	main.save_path = ""
 	t.root.add_child(main)
 	var runner: AIRunner = main.get_node("AIRunner")
 	var crossed := [false]
@@ -16,3 +17,4 @@ func run(t) -> void:
 	t.check(crossed[0], "runner emits crossed within 10 s")
 	t.check(runner.global_position.y > 0.0, "runner stays on the platform")
 	main.queue_free()
+	await t.physics_frame

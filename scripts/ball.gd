@@ -12,6 +12,7 @@ var _spent := false
 
 
 func _ready() -> void:
+	add_to_group("balls")
 	contact_monitor = true
 	max_contacts_reported = 4
 	body_entered.connect(_on_body_entered)
