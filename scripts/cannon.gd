@@ -53,4 +53,6 @@ func fire_at(target: Vector3) -> Ball:
 	var g: Vector3 = ProjectSettings.get_setting("physics/3d/default_gravity_vector") \
 		* float(ProjectSettings.get_setting("physics/3d/default_gravity")) * ball.gravity_scale
 	ball.linear_velocity = aim_velocity(global_position, target, BALL_SPEED, g)
+	Effects.burst(get_parent(), global_position + ball.linear_velocity.normalized() * 0.9, Color(1.0, 0.8, 0.3), 8, 2.0)
+	Sfx.play(self, "shoot", -8.0)
 	return ball

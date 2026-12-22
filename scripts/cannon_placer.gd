@@ -63,6 +63,7 @@ func place_at(pos: Vector3) -> Cannon:
 	var cannon: Cannon = CANNON_SCENE.instantiate()
 	get_parent().add_child(cannon)
 	cannon.global_position = pos
+	Sfx.play(self, "place")
 	cannons_changed.emit()
 	return cannon
 
@@ -80,6 +81,7 @@ func remove_near(pos: Vector3) -> bool:
 		return false
 	best.remove_from_group("cannons")
 	best.queue_free()
+	Sfx.play(self, "place", -6.0)
 	cannons_changed.emit()
 	return true
 
