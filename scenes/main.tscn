@@ -5,6 +5,8 @@
 [ext_resource type="Script" path="res://scripts/cannon_placer.gd" id="3"]
 [ext_resource type="PackedScene" path="res://assets/models/platform.glb" id="4"]
 [ext_resource type="PackedScene" path="res://assets/models/runner.glb" id="5"]
+[ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="6"]
+[ext_resource type="PackedScene" path="res://scenes/pause_menu.tscn" id="7"]
 
 [sub_resource type="BoxShape3D" id="BoxShape_platform"]
 size = Vector3(20, 0.5, 4)
@@ -69,3 +71,7 @@ shape = SubResource("CapsuleShape_runner")
 
 [node name="CannonPlacer" type="Node3D" parent="."]
 script = ExtResource("3")
+
+[node name="Hud" parent="." instance=ExtResource("6")]
+
+[node name="PauseMenu" parent="." instance=ExtResource("7")]

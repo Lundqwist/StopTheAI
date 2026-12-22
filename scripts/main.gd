@@ -1,8 +1,10 @@
 extends Node3D
 ## Root of the game scene. Runs the rounds: the AI crosses or is knocked off, the score changes,
-## then the AI starts again.
+## then the AI starts again. Esc pauses.
 
 signal score_changed
+
+const MENU_SCENE := "res://scenes/menu.tscn"
 
 ## Seconds to wait after a round before the AI starts again.
 var round_pause := 2.0
@@ -11,8 +13,9 @@ var save_path := "user://save.cfg"
 var score: ScoreKeeper
 
 @onready var runner: AIRunner = $AIRunner
-
-var _label: Label
+@onready var placer: CannonPlacer = $CannonPlacer
+@onready var hud: Hud = $Hud
+@onready var pause_menu: PauseMenu = $PauseMenu
 
 
 func _ready() -> void:
@@ -23,36 +26,53 @@ func _ready() -> void:
 	score.load_saved()
 	runner.crossed.connect(_on_crossed)
 	runner.knocked_off.connect(_on_knocked_off)
-	_label = Label.new()
-	_label.position = Vector2(16, 12)
-	var layer := CanvasLayer.new()
-	layer.add_child(_label)
-	add_child(layer)
-	_update_label()
+	placer.cannons_changed.connect(_refresh_hud)
+	pause_menu.resume_requested.connect(toggle_pause)
+	pause_menu.main_menu_requested.connect(_go_to_menu)
+	pause_menu.quit_requested.connect(func(): get_tree().quit())
+	_refresh_hud()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		toggle_pause()
+		get_viewport().set_input_as_handled()
+
+
+func toggle_pause() -> void:
+	get_tree().paused = not get_tree().paused
+	pause_menu.visible = get_tree().paused
+
+
+func _go_to_menu() -> void:
+	get_tree().paused = false
+	get_tree().change_scene_to_file(MENU_SCENE)
 
 
 func _on_crossed() -> void:
 	score.add_ai_crossed()
 	runner.brain.end_round(true)
-	_end_round("The AI crossed!")
+	_end_round("The AI crossed!  %d" % ScoreKeeper.CROSSED_POINTS)
 
 
 func _on_knocked_off() -> void:
 	score.add_knockoff()
 	runner.brain.end_round(false)
-	_end_round("Knocked off!")
+	_end_round("Knocked off!  +%d" % ScoreKeeper.KNOCKOFF_POINTS)
 
 
 func _end_round(message: String) -> void:
 	score.save()
 	score_changed.emit()
-	_update_label(message)
+	hud.show_banner(message)
+	_refresh_hud()
 	await get_tree().create_timer(round_pause).timeout
 	for ball in get_tree().get_nodes_in_group("balls"):
 		ball.queue_free()
 	runner.reset()
-	_update_label()
+	hud.hide_banner()
+	_refresh_hud()
 
 
-func _update_label(message := "") -> void:
-	_label.text = "Score %d   Best %d   Round %d   AI skill %d%%   %s" % [score.score, score.best, score.round + 1, int(runner.brain.skill() * 100), message]
+func _refresh_hud() -> void:
+	hud.show_state(score, runner.brain.skill(), placer.positions().size(), PlacementRules.MAX_CANNONS)
