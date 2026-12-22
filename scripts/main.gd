@@ -16,6 +16,9 @@ var _label: Label
 
 
 func _ready() -> void:
+	# Top-down view: the camera looks straight down, +X is right and -Z is up on the screen.
+	$Camera.global_transform = Transform3D(Basis(Vector3.RIGHT, -PI / 2.0), Vector3(0, 14, 0))
+	$Sun.rotation_degrees = Vector3(-70, 0, 0)
 	score = ScoreKeeper.new(save_path)
 	score.load_saved()
 	runner.crossed.connect(_on_crossed)
