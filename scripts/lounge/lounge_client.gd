@@ -24,6 +24,9 @@ var _token := ""
 
 
 func _ready() -> void:
+	# The game is paused while the result screen waits for the score to be saved, and a paused
+	# HTTPRequest never finishes. Everything under this node keeps running.
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	if not OS.get_environment("LUNALOUNGE_SERVER").is_empty():
 		server = OS.get_environment("LUNALOUNGE_SERVER")
 	whoami_path = _find_whoami()
