@@ -21,11 +21,17 @@ var brain := AIBrain.new(randi())
 var _done := false
 var _knock := Vector3.ZERO
 var _start: Transform3D
+var _anim: AnimationPlayer
 
 
 func _ready() -> void:
 	_start = global_transform
 	add_to_group("ai_runner")
+	_anim = find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if _anim != null and not _anim.get_animation_list().is_empty():
+		var anim_name := _anim.get_animation_list()[0]
+		_anim.get_animation(anim_name).loop_mode = Animation.LOOP_LINEAR
+		_anim.play(anim_name)
 
 
 ## True while the runner is still crossing (not knocked off and not across).
@@ -39,6 +45,8 @@ func reset() -> void:
 	velocity = Vector3.ZERO
 	_knock = Vector3.ZERO
 	_done = false
+	if _anim != null:
+		_anim.play()
 
 
 ## Called by a ball. `impulse` is a velocity that fades over time.
@@ -59,6 +67,8 @@ func _physics_process(delta: float) -> void:
 		var d := brain.decide(global_position, _visible_balls())
 		factor = d.x
 		lateral = clampf((d.y - global_position.z) * 6.0, -LATERAL_SPEED, LATERAL_SPEED)
+	if _anim != null:
+		_anim.speed_scale = factor
 	velocity.x = SPEED * factor + _knock.x
 	velocity.z = lateral + _knock.z
 	velocity.y -= GRAVITY * delta
@@ -73,6 +83,8 @@ func _physics_process(delta: float) -> void:
 
 func _finish() -> void:
 	_done = true
+	if _anim != null:
+		_anim.pause()
 	velocity = Vector3.ZERO
 
 

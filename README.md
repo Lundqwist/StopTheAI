@@ -19,6 +19,15 @@ godot --headless --path . --script res://tests/run_tests.gd # run tests
 godot --headless --path . --quit-after 300                  # smoke run
 ```
 
+## Models
+
+The models in `assets/models/` are built by `tools/blender/build_assets.py` (platform, runner with walk cycle, cannon, ball). To rebuild them after changing the script:
+
+```
+powershell tools\build_assets.ps1      # finds Blender, or set the BLENDER environment variable
+godot --headless --path . --import
+```
+
 ## Layout
 
 `scenes/` scenes, `scripts/` game code, `scripts/logic/` pure logic (testable without scenes), `tests/` headless tests, `assets/models/` exported models, `tools/blender/` Blender build scripts.
