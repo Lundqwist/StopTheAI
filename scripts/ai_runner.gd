@@ -19,6 +19,12 @@ var _start: Transform3D
 
 func _ready() -> void:
 	_start = global_transform
+	add_to_group("ai_runner")
+
+
+## True while the runner is still crossing (not knocked off and not across).
+func is_active() -> bool:
+	return not _done
 
 
 ## Puts the runner back at the start for a new round.

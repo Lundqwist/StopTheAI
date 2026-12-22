@@ -1,6 +1,6 @@
 # StopTheAI
 
-A 3D game made in Godot 4.7. An AI runner tries to cross a platform. You stand at the side and shoot balls to knock it off. The AI learns from the balls and gets better at avoiding them. Knock it off to gain points; if it crosses, you lose points.
+A 3D game made in Godot 4.7. An AI runner tries to cross a platform. You see the platform from above and place cannons beside it. The cannons shoot balls at the AI to knock it off (left click places a cannon, right click removes one). The AI learns from the balls and gets better at avoiding them. Knock it off to gain points; if it crosses, you lose points.
 
 Graphics are built with Blender 5.3 from scripts in `tools/blender/`.
 

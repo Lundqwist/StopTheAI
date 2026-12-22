@@ -13,7 +13,7 @@ func _make_main(t) -> Node3D:
 func run(t) -> void:
 	# Aim velocity reaches the target.
 	var g := Vector3(0, -9.8 * 0.3, 0)
-	var v := PlayerCannon.aim_velocity(Vector3(0, 0.6, 9), Vector3(2, 0.85, 0), 14.0, g)
+	var v := Cannon.aim_velocity(Vector3(0, 0.6, 9), Vector3(2, 0.85, 0), 14.0, g)
 	var time := Vector3(2, 0.25, -9).length() / 14.0
 	var end := Vector3(0, 0.6, 9) + v * time + 0.5 * g * time * time
 	t.check(end.distance_to(Vector3(2, 0.85, 0)) < 0.01, "aim_velocity lands on target")
@@ -38,7 +38,9 @@ func run(t) -> void:
 
 	# Cooldown: second shot straight after the first is refused.
 	main = await _make_main(t)
-	var cannon: PlayerCannon = main.get_node("Cannon")
+	var cannon: Cannon = load("res://scenes/cannon.tscn").instantiate()
+	main.add_child(cannon)
+	cannon.global_position = Vector3(0, 0.6, 9)
 	t.check(cannon.fire_at(Vector3(0, 0.85, 0)) != null, "first shot fires")
 	t.check(cannon.fire_at(Vector3(0, 0.85, 0)) == null, "second shot is on cooldown")
 	main.queue_free()
