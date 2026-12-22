@@ -110,7 +110,14 @@ func _ask_to_continue() -> bool:
 		get_tree().paused = false
 		return true
 	run_finished.emit(score.score, score.round)
-	run_end.show_result(score.score, score.round)
+	var final_score := score.score
+	var final_rounds := score.round
+	run_end.show_result(final_score, final_rounds, "Saving your score..." if Lounge.is_logged_in()
+			else LoungeApi.submit_message(LoungeApi.NOT_LOGGED_IN))
+	if Lounge.is_logged_in():
+		var error: String = await Lounge.submit_score(final_score, final_rounds)
+		if is_inside_tree():
+			run_end.set_note(LoungeApi.submit_message(error))
 	return false
 
 
