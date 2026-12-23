@@ -21,7 +21,7 @@ const KINDS := {
 	"normal": {"label": "Cannon", "cooldown": COOLDOWN, "speed": BALL_SPEED, "range": RANGE, "spread": 0.0,
 		"knock": 1.0, "slow": 0.0, "weight": 1.0, "scatter": 0.0, "scale": 1.0, "tint": Color(1, 1, 1)},
 	"gun": {"label": "Machine gun", "cooldown": 0.2, "speed": 16.0, "range": 11.0, "spread": 0.09,
-		"knock": 0.0, "slow": 0.35, "weight": 0.2, "scatter": 0.0, "scale": 0.8, "tint": Color(0.95, 0.6, 0.2)},
+		"knock": 0.0, "slow": 0.24, "weight": 0.2, "scatter": 0.0, "scale": 0.8, "tint": Color(0.95, 0.6, 0.2)},
 	"mortar": {"label": "Mortar", "cooldown": 3.5, "speed": 0.0, "range": 14.0, "spread": 0.0,
 		"knock": 1.0, "slow": 0.0, "weight": 1.0, "scatter": 0.5, "scale": 1.15, "tint": Color(0.4, 0.55, 0.35)},
 }
