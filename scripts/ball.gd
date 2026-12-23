@@ -19,6 +19,7 @@ var _spent := false
 
 func _ready() -> void:
 	add_to_group("balls")
+	Effects.trail(self, Color(1.0, 0.55, 0.15), 0.16, 10)
 	collision_mask |= Wall.LAYER
 	contact_monitor = true
 	max_contacts_reported = 4

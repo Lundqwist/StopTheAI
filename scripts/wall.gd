@@ -10,7 +10,7 @@ const THICKNESS := 0.25
 const LIFETIME := 3.5
 
 var _age := 0.0
-var _mesh: MeshInstance3D
+var _mesh: Node3D
 
 
 func _init() -> void:
@@ -22,17 +22,17 @@ func _init() -> void:
 	box.size = Vector3(WIDTH, HEIGHT, THICKNESS)
 	shape.shape = box
 	add_child(shape)
-	_mesh = MeshInstance3D.new()
-	var mesh := BoxMesh.new()
-	mesh.size = box.size
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.3, 0.7, 1.0, 0.55)
-	mat.emission_enabled = true
-	mat.emission = Color(0.2, 0.5, 0.9)
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mesh.material = mat
-	_mesh.mesh = mesh
+	_mesh = load("res://assets/models/wall.glb").instantiate()
 	add_child(_mesh)
+	# The glass pane is see-through.
+	for mi: MeshInstance3D in _mesh.find_children("*", "MeshInstance3D", true, false):
+		for i in mi.mesh.get_surface_count():
+			var base := mi.mesh.surface_get_material(i) as StandardMaterial3D
+			if base != null and base.resource_name == "WallPane":
+				var mat := base.duplicate() as StandardMaterial3D
+				mat.albedo_color = Color(0.3, 0.7, 1.0, 0.45)
+				mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+				mi.set_surface_override_material(i, mat)
 
 
 func _process(delta: float) -> void:
