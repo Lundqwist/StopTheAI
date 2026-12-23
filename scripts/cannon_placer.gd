@@ -9,6 +9,10 @@ const CANNON_Y := 0.6
 const REMOVE_RADIUS := 0.9
 const GROUND := Plane(Vector3.UP, 0.0)
 
+## The track the cannons are placed beside, and how many may be placed.
+var track: TrackDef = Levels.track(0)
+var max_cannons := PlacementRules.MAX_CANNONS
+
 var _ghost: MeshInstance3D
 var _ghost_mat: StandardMaterial3D
 
@@ -32,7 +36,7 @@ func _process(_delta: float) -> void:
 		return
 	pos.y = CANNON_Y
 	_ghost.global_position = pos
-	var ok := PlacementRules.can_place(pos, positions())
+	var ok := PlacementRules.can_place(pos, positions(), max_cannons, track)
 	_ghost_mat.albedo_color = Color(0.2, 1.0, 0.3, 0.5) if ok else Color(1.0, 0.2, 0.2, 0.5)
 
 
@@ -58,7 +62,7 @@ func positions() -> Array:
 ## Places a cannon if the rules allow it. Returns the cannon, or null.
 func place_at(pos: Vector3) -> Cannon:
 	pos.y = CANNON_Y
-	if not PlacementRules.can_place(pos, positions()):
+	if not PlacementRules.can_place(pos, positions(), max_cannons, track):
 		return null
 	var cannon: Cannon = CANNON_SCENE.instantiate()
 	get_parent().add_child(cannon)
@@ -66,6 +70,14 @@ func place_at(pos: Vector3) -> Cannon:
 	Sfx.play(self, "place")
 	cannons_changed.emit()
 	return cannon
+
+
+## Removes every cannon, for a new level.
+func clear_all() -> void:
+	for c in get_tree().get_nodes_in_group("cannons"):
+		c.remove_from_group("cannons")
+		c.queue_free()
+	cannons_changed.emit()
 
 
 ## Removes the cannon closest to `pos` if one is within reach. Returns true if one was removed.
