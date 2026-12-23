@@ -14,6 +14,23 @@ func run(t) -> void:
 	t.check(p.global_position.is_equal_approx(Vector3(1, 2, 3)), "burst appears at the given point")
 	holder.queue_free()
 
+	var blast_holder := Node3D.new()
+	t.root.add_child(blast_holder)
+	var blast := Effects.explosion(blast_holder, Vector3(2, 1, 0), Color.ORANGE, 1.5)
+	t.check(blast.get_parent() == blast_holder and blast.global_position.is_equal_approx(Vector3(2, 1, 0)), "explosion appears at the given point")
+	var kinds := {}
+	for n in blast.get_children():
+		kinds[n.get_class()] = int(kinds.get(n.get_class(), 0)) + 1
+	t.check(kinds.get("OmniLight3D", 0) == 1 and kinds.get("MeshInstance3D", 0) == 1, "explosion has a light flash and a shockwave ring")
+	t.check(kinds.get("CPUParticles3D", 0) >= 4, "explosion has fire, sparks, smoke and debris")
+	var big := Effects.explosion(blast_holder, Vector3.ZERO, Color.ORANGE, 1.5).find_children("*", "CPUParticles3D", false, false)
+	var small := Effects.explosion(blast_holder, Vector3.ZERO, Color.ORANGE, 0.4).find_children("*", "CPUParticles3D", false, false)
+	t.check(big[1].amount > small[1].amount, "a bigger explosion throws more sparks")
+	# It cleans up after itself.
+	await t.root.get_tree().create_timer(2.4).timeout
+	t.check(blast_holder.get_child_count() == 0, "explosions free themselves")
+	blast_holder.queue_free()
+
 	var main: Node3D = load("res://scenes/main.tscn").instantiate()
 	main.save_path = ""
 	main.skip_build_phase = true
