@@ -14,7 +14,7 @@ func run(t) -> void:
 	var lp := straight.local_point(Vector3(-4, 0.85, 1.5), 6.0)
 	t.check(lp.is_equal_approx(Vector3(6.0, 0.85, 1.5)), "local_point on level 1 is progress, height, offset")
 
-	t.check(Levels.count() == 4, "there are 4 levels")
+	t.check(Levels.count() == 10, "there are 10 levels")
 	for i in Levels.count():
 		_check_level(t, i)
 

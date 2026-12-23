@@ -15,6 +15,7 @@ func _def() -> Dictionary:
 
 
 func run(t) -> void:
+	check_levels(t)
 	var plain := Levels.track(0)
 	t.check(plain.barriers.is_empty() and plain.barrier_pieces().is_empty() and plain.barrier_distance(Vector2.ZERO) == INF, "a level without barriers has none")
 	t.check(plain.free_band(5.0, 3.0).is_equal_approx(Vector2(-1.5, 1.5)), "and its free band is the width less the edge margin")
@@ -113,3 +114,29 @@ func run(t) -> void:
 	t.check(not main.get_tree().get_nodes_in_group("balls").is_empty(), "a cannon with a free line fires")
 	main.queue_free()
 	await t.physics_frame
+
+
+## Every level keeps a way through: a gap of at least 0.8 m along its whole length, with no barrier on the path
+## near the start and finish pads, and every barrier lies on the level.
+func check_levels(t) -> void:
+	var names := {}
+	for i in Levels.count():
+		var track := Levels.track(i)
+		var label := Levels.level_name(i)
+		t.check(not names.has(label), "%s: the level name is its own" % label)
+		names[label] = true
+		var narrowest := INF
+		var steps := int(track.length() / 0.25)
+		for k in steps + 1:
+			var s := minf(k * 0.25, track.length())
+			for ahead in [0.0, 3.0]:
+				var band := track.free_band(s, ahead)
+				narrowest = minf(narrowest, band.y - band.x)
+		t.check(narrowest >= 0.8 - 0.001 or track.half_width_at(0.0) < 1.5 and narrowest >= 0.99, "%s: always a gap of at least 0.8 m (%.2f)" % [label, narrowest])
+		var ok := true
+		for b: Dictionary in track.barriers:
+			if absf(float(b.get("from", 0.0)) + float(b.get("to", 0.0))) * 0.5 < track.half_width_at(float(b.s)) and (float(b.s) < 4.0 or float(b.s) + float(b.length) > track.length() - 4.0):
+				ok = false
+			if float(b.s) < 0.0 or float(b.s) + float(b.length) > track.length() + 0.001:
+				ok = false
+		t.check(ok, "%s: barriers on the path stay off the start and finish and inside the level" % label)

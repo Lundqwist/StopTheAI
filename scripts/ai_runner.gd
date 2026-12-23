@@ -29,6 +29,8 @@ const ROLL_TIME := 0.4
 const ROLL_SPEED := 5.0
 ## A wall goes this far from the runner, toward where the balls come from.
 const WALL_DISTANCE := 1.1
+## How far ahead (metres along the track) it looks for barriers on its path.
+const LOOKAHEAD := 3.0
 ## While knocked back harder than this the runner cannot steer.
 const STUN_LIMIT := 0.5
 const LATERAL_SPEED := 3.0
@@ -188,19 +190,26 @@ func _physics_process(delta: float) -> void:
 	_roll_left = maxf(_roll_left - delta, 0.0)
 	var factor := 1.0
 	var lateral := 0.0
+	# The gap it can walk through ahead: the track less its edges and any barrier on the path.
+	var band := track.free_band(s, LOOKAHEAD)
+	var z_now := _local(global_position, s).z
 	if brain_enabled and _knock.length() < STUN_LIMIT:
 		brain.edge_z = maxf(track.half_width_at(s) - 0.5, 0.5)
+		brain.edge_lo = band.x
+		brain.edge_hi = band.y
 		var here := _local(global_position, s)
 		var d := brain.decide(here, _visible_balls(s))
 		factor = d.x
-		lateral = clampf((d.y - here.z) * 6.0, -LATERAL_SPEED, LATERAL_SPEED)
+		lateral = clampf((clampf(d.y, band.x, band.y) - here.z) * 6.0, -LATERAL_SPEED, LATERAL_SPEED)
 		if not is_rolling() and brain.wants_roll():
-			roll(brain.roll_side(here.z))
+			roll(brain.roll_side(here.z, (band.x + band.y) * 0.5))
 		elif _wall_cd <= 0.0 and brain.wants_wall():
 			place_wall(brain.last_ball_dir)
+	elif not brain_enabled and not track.barriers.is_empty():
+		# No brain: it keeps its line but goes round barriers.
+		lateral = clampf((clampf(z_now, band.x, band.y) - z_now) * 6.0, -LATERAL_SPEED, LATERAL_SPEED)
 	if is_rolling():
-		var z_now := _local(global_position, s).z
-		var at_edge := z_now * _roll_dir >= maxf(track.half_width_at(s) - 0.5, 0.5) - 0.05
+		var at_edge := (_roll_dir > 0.0 and z_now >= band.y - 0.05) or (_roll_dir < 0.0 and z_now <= band.x + 0.05)
 		factor = 1.0
 		lateral = 0.0 if at_edge else _roll_dir * ROLL_SPEED
 	_tumble()
