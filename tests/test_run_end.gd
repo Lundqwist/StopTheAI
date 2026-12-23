@@ -5,6 +5,7 @@ extends RefCounted
 func _make_main(t) -> Node3D:
 	var main: Node3D = load("res://scenes/main.tscn").instantiate()
 	main.save_path = ""
+	main.highscores_path = ""
 	main.skip_build_phase = true
 	main.round_pause = 0.1
 	t.root.add_child(main)
@@ -20,7 +21,6 @@ func _finish_round_by_crossing(t, main: Node3D) -> void:
 
 
 func run(t) -> void:
-	FakeLounge.install('{"error":"not_logged_in"}')
 	await run_main(t)
 	await run_submit(t)
 
@@ -78,8 +78,9 @@ func run_main(t) -> void:
 	await t.physics_frame
 
 
-func _finish_a_run(t, fake: FakeLounge) -> Node3D:
+func _finish_a_run(t, file: String) -> Node3D:
 	var main := await _make_main(t)
+	main.highscores_path = file
 	main.score.round = 9
 	main.score.score = 450
 	await _finish_round_by_crossing(t, main)
@@ -92,37 +93,26 @@ func _finish_a_run(t, fake: FakeLounge) -> Node3D:
 
 
 func run_submit(t) -> void:
-	# Logged in: the score is sent and the player is told.
-	var fake := FakeLounge.install('{"name":"Luna","token":"tok"}')
-	await Lounge.refresh_login()
-	var main := await _finish_a_run(t, fake)
+	# A finished run goes on the local list, with its score, rounds and difficulty.
+	var file := "user://test_scores_%d.cfg" % Time.get_ticks_usec()
+	Difficulty.level = 4
+	var main := await _finish_a_run(t, file)
 	var dialog: RunEnd = main.get_node("RunEnd")
-	var posts := fake.calls_to("POST")
-	t.check(posts.size() == 1, "Done sends the score once")
-	t.check(JSON.parse_string(posts[0][3])["score"] == 400.0 and JSON.parse_string(posts[0][3])["rounds"] == 10.0, "the run's score and rounds are sent")
-	t.check(dialog.get_node("%Note").text == "Your score is on the highscore list.", "the player is told the score is saved")
+	var list := Highscores.new(file)
+	list.load_saved()
+	t.check(list.entries.size() == 1, "Done saves the run on the list once")
+	t.check(list.entries[0]["score"] == main.score.score and main.score.score > 0 and list.entries[0]["rounds"] == 10 and list.entries[0]["difficulty"] == 4, "the run's score, rounds and difficulty are saved")
+	t.check(dialog.get_node("%Note").text == "Your score is on the highscore list, place 1.", "the player is told the place")
 	t.paused = false
 	main.queue_free()
 	await t.physics_frame
 
-	# Not logged in: nothing is sent, the player is told why.
-	fake = FakeLounge.install('{"error":"not_logged_in"}')
-	await Lounge.refresh_login()
-	main = await _finish_a_run(t, fake)
-	dialog = main.get_node("RunEnd")
-	t.check(fake.calls_to("POST").is_empty(), "not logged in: nothing is sent")
-	t.check("not logged in" in dialog.get_node("%Note").text.to_lower() and "not saved" in dialog.get_node("%Note").text, "not logged in: the note says the score was not saved")
-	t.paused = false
+	# A second, lower run goes below the first.
+	main = await _finish_a_run(t, file)
 	main.queue_free()
 	await t.physics_frame
-
-	# Server refuses: the player is told.
-	fake = FakeLounge.install('{"name":"Luna","token":"tok"}')
-	await Lounge.refresh_login()
-	fake.submit_status = 404
-	main = await _finish_a_run(t, fake)
-	dialog = main.get_node("RunEnd")
-	t.check("not registered" in dialog.get_node("%Note").text, "unknown game: the note says so")
+	list.load_saved()
+	t.check(list.entries.size() == 2, "a second run is added")
+	Difficulty.level = 1
 	t.paused = false
-	main.queue_free()
-	await t.physics_frame
+	DirAccess.remove_absolute(file)

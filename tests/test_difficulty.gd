@@ -44,6 +44,7 @@ func run(t) -> void:
 	# The menu: a slider that is remembered, with a label.
 	var menu: Control = load("res://scenes/menu.tscn").instantiate()
 	menu.save_path = ""
+	menu.highscores_path = ""
 	Difficulty.level = 1
 	t.root.add_child(menu)
 	await t.process_frame
@@ -67,10 +68,11 @@ func run(t) -> void:
 	Difficulty.path = ""
 	Difficulty.level = 1
 
-	# The game uses the chosen level: points, banner, AI start and what is sent to LunaLounge.
+	# The game uses the chosen level: points, banner, AI start and the banner.
 	Difficulty.level = 10
 	var main: Node3D = load("res://scenes/main.tscn").instantiate()
 	main.save_path = ""
+	main.highscores_path = ""
 	main.skip_build_phase = true
 	main.round_pause = 0.1
 	t.root.add_child(main)
@@ -85,14 +87,3 @@ func run(t) -> void:
 	main.queue_free()
 	await t.physics_frame
 	Difficulty.level = 1
-
-	# What goes to LunaLounge and what comes back.
-	FakeLounge.install('{"name":"Luna","token":"abc"}')
-	await Lounge.refresh_login()
-	t.check(await Lounge.submit_score(900, 10, 6) == "", "a score with a difficulty is sent")
-	var sent = JSON.parse_string(Lounge.transport.calls_to("POST")[0][3])
-	t.check(sent["difficulty"] == 6.0 and sent["score"] == 900.0, "the request body has the difficulty")
-	var list = LoungeApi.parse_scores('{"entries":[{"name":"Luna","score":2500,"rounds":10,"pirate":false,"difficulty":5},'
-		+ '{"name":"Max","score":300,"rounds":10,"pirate":false}]}')
-	t.check(list[0]["difficulty"] == 5 and list[1]["difficulty"] == 1, "the list keeps the difficulty, 1 when the server sends none")
-	t.check(LoungeApi.rounds_text(list[0]) == "10 rounds, difficulty 5" and LoungeApi.rounds_text(list[1]) == "10 rounds", "the row says the difficulty only above 1")
