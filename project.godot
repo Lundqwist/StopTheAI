@@ -9,7 +9,6 @@ config/features=PackedStringArray("4.7", "Forward Plus")
 
 [autoload]
 
-Lounge="*res://scripts/lounge/lounge_client.gd"
 
 [display]
 

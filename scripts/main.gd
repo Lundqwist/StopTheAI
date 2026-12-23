@@ -12,6 +12,8 @@ const MENU_SCENE := "res://scenes/menu.tscn"
 var round_pause := 2.0
 ## Where the score is saved. Empty means do not save.
 var save_path := "user://save.cfg"
+## Where the highscore list is kept; empty in tests.
+var highscores_path := "user://highscores.cfg"
 var score: ScoreKeeper
 
 ## The level being played (0 is the first) and its track.
@@ -216,12 +218,11 @@ func _ask_to_continue() -> bool:
 	run_finished.emit(score.score, score.round)
 	var final_score := score.score
 	var final_rounds := score.round
-	run_end.show_result(final_score, final_rounds, "Saving your score..." if Lounge.is_logged_in()
-			else LoungeApi.submit_message(LoungeApi.NOT_LOGGED_IN))
-	if Lounge.is_logged_in():
-		var error: String = await Lounge.submit_score(final_score, final_rounds, difficulty)
-		if is_inside_tree():
-			run_end.set_note(LoungeApi.submit_message(error))
+	var list := Highscores.new(highscores_path)
+	list.load_saved()
+	var place := list.add(final_score, final_rounds, difficulty, Time.get_date_string_from_system())
+	list.save()
+	run_end.show_result(final_score, final_rounds, Highscores.note(place))
 	return false
 
 

@@ -28,15 +28,13 @@ powershell tools\build_assets.ps1      # finds Blender, or set the BLENDER envir
 godot --headless --path . --import
 ```
 
-## LunaLounge: login and highscores
+## Highscores
 
-Players log in with LunaLounge, not in this game. The main menu shows who is logged in and the top 10 list from the LunaLounge server (home network only). When a run ends with Done, the score is added to the list for the logged-in player; pirates (accounts that do not own the game) get `[PIRATE]` after their name. Without a login the game can still be played, but no score is saved.
-
-The game asks `lounge-whoami.exe` (from the LunaLounge repo, built with `scripts\publish-whoami.ps1`) who is logged in. Put it in the same folder as `StopTheAI.exe`, or point to it with the `LUNALOUNGE_WHOAMI` environment variable (needed when running from the editor). `LUNALOUNGE_SERVER` changes the server address (default `https://lounge.lundqwist.se`). The game is registered on the server as `stop-the-ai`.
+The game is stand-alone: no login, no network and no helper program. The main menu shows the top 10 runs on this computer (date, score, rounds and difficulty), kept in `highscores.cfg` in the game's user folder. When a run ends with Done the score is added if it makes the list; a score of 0 or less never does. The list logic is in `scripts/logic/highscores.gd`.
 
 ## Difficulty
 
-The main menu has a difficulty slider from 1 to 10 (kept for next time). The points for knocking the AI off (100) and the penalty for letting it across (-50) are multiplied by x1.0 at difficulty 1 up to x5.0 at difficulty 10 in equal steps, and the AI starts the run more careful (up to half way to its caps) and learns up to twice as much from every hit. The score sent to LunaLounge carries the difficulty, and the highscore list shows ", difficulty N" after the rounds for scores above 1. The scale is in `scripts/logic/difficulty.gd`; the AI's part is `AIBrain.set_difficulty`.
+The main menu has a difficulty slider from 1 to 10 (kept for next time). The points for knocking the AI off (100) and the penalty for letting it across (-50) are multiplied by x1.0 at difficulty 1 up to x5.0 at difficulty 10 in equal steps, and the AI starts the run more careful (up to half way to its caps) and learns up to twice as much from every hit. The highscore list shows ", difficulty N" after the rounds for scores above 1. The scale is in `scripts/logic/difficulty.gd`; the AI's part is `AIBrain.set_difficulty`.
 
 ## Levels
 

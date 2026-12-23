@@ -62,9 +62,9 @@ func run(t) -> void:
 	keeper.add_knockoff()
 	keeper.add_knockoff()
 	keeper.save()
-	FakeLounge.install('{"error":"not_logged_in"}')
 	var menu: Control = load("res://scenes/menu.tscn").instantiate()
 	menu.save_path = TMP
+	menu.highscores_path = ""
 	t.root.add_child(menu)
 	await t.physics_frame
 	t.check(menu.get_node("%Best").text == "Best 200", "menu shows the best score")
