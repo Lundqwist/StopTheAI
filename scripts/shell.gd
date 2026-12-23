@@ -50,9 +50,6 @@ func explode() -> void:
 	var at := global_position
 	Effects.explosion(get_parent(), at, Color(1.0, 0.55, 0.1), 1.5)
 	Sfx.play(self, "hit")
-	var scene := get_tree().current_scene
-	if scene != null and scene.has_method("shake"):
-		scene.shake(0.5)
 	var runner := get_tree().get_first_node_in_group("ai_runner") as AIRunner
 	if runner != null and runner.is_active():
 		var away := Vector3(runner.global_position.x - at.x, 0.0, runner.global_position.z - at.z)
