@@ -108,6 +108,7 @@ func load_level(index: int) -> void:
 	track = Levels.track(level_index)
 	track_view.build(track)
 	scenery.build(track, track_view.zone_bounds, level_index)
+	_place_end_portal()
 	placer.track = track
 	placer.max_cannons = max_cannons()
 	reached_level = maxi(reached_level, level_index)
@@ -118,6 +119,14 @@ func load_level(index: int) -> void:
 	runner.set_track(track, level_index)
 	_frame_camera()
 	_refresh_hud()
+
+
+## The magic portal at the end of the track, where the AI teleports away after getting across.
+func _place_end_portal() -> void:
+	for old in get_tree().get_nodes_in_group("end_portal"):
+		old.free()
+	var end := track.length()
+	Portal.create(self, track.point_at(end), track.tangent_at(end), -1.0, "end_portal")
 
 
 ## Top-down view for the build phase: the camera looks straight down, +X is right and -Z is up on the screen. It is
