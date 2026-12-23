@@ -1,20 +1,7 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/hud.gd" id="1"]
-
-[sub_resource type="StyleBoxFlat" id="Bar_bg"]
-bg_color = Color(0.22, 0.24, 0.30, 1)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_right = 4
-corner_radius_bottom_left = 4
-
-[sub_resource type="StyleBoxFlat" id="Bar_fill"]
-bg_color = Color(0.95, 0.35, 0.10, 1)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_right = 4
-corner_radius_bottom_left = 4
+[ext_resource type="Theme" path="res://assets/ui/steampunk_theme.tres" id="2"]
 
 [node name="Hud" type="CanvasLayer"]
 script = ExtResource("1")
@@ -27,69 +14,90 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+theme = ExtResource("2")
 
-[node name="Top" type="HBoxContainer" parent="Root"]
+[node name="Top" type="HFlowContainer" parent="Root"]
 layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
-offset_left = 16.0
+offset_left = 12.0
 offset_top = 10.0
-offset_right = -16.0
-offset_bottom = 40.0
+offset_right = -12.0
+offset_bottom = 10.0
 grow_horizontal = 2
 mouse_filter = 2
-theme_override_constants/separation = 28
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 8
 
-[node name="Score" type="Label" parent="Root/Top"]
+[node name="ScorePanel" type="PanelContainer" parent="Root/Top"]
+layout_mode = 2
+
+[node name="Box" type="HBoxContainer" parent="Root/Top/ScorePanel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 20
+
+[node name="Score" type="Label" parent="Root/Top/ScorePanel/Box"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 22
 text = "Score 0"
 
-[node name="Best" type="Label" parent="Root/Top"]
+[node name="Best" type="Label" parent="Root/Top/ScorePanel/Box"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 22
 text = "Best 0"
 
-[node name="Round" type="Label" parent="Root/Top"]
+[node name="RoundPanel" type="PanelContainer" parent="Root/Top"]
+layout_mode = 2
+
+[node name="Round" type="Label" parent="Root/Top/RoundPanel"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 22
 text = "Round 1"
 
-[node name="Level" type="Label" parent="Root/Top"]
+[node name="LevelPanel" type="PanelContainer" parent="Root/Top"]
+layout_mode = 2
+
+[node name="Level" type="Label" parent="Root/Top/LevelPanel"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 22
 text = "Level 1"
 
-[node name="Cannons" type="Label" parent="Root/Top"]
+[node name="CannonsPanel" type="PanelContainer" parent="Root/Top"]
+layout_mode = 2
+
+[node name="Cannons" type="Label" parent="Root/Top/CannonsPanel"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 22
 text = "Cannons 0 / 4"
 
-[node name="SkillBox" type="HBoxContainer" parent="Root/Top"]
+[node name="SkillPanel" type="PanelContainer" parent="Root/Top"]
+layout_mode = 2
+
+[node name="SkillBox" type="HBoxContainer" parent="Root/Top/SkillPanel"]
 layout_mode = 2
 mouse_filter = 2
+theme_override_constants/separation = 10
 
-[node name="SkillLabel" type="Label" parent="Root/Top/SkillBox"]
+[node name="SkillLabel" type="Label" parent="Root/Top/SkillPanel/SkillBox"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 22
 text = "AI skill"
 
-[node name="Skill" type="ProgressBar" parent="Root/Top/SkillBox"]
+[node name="Skill" type="ProgressBar" parent="Root/Top/SkillPanel/SkillBox"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(160, 18)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
 show_percentage = false
-theme_override_styles/background = SubResource("Bar_bg")
-theme_override_styles/fill = SubResource("Bar_fill")
 
-[node name="Banner" type="Label" parent="Root"]
+[node name="BannerPanel" type="PanelContainer" parent="Root"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 1
@@ -98,59 +106,73 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -300.0
-offset_top = -40.0
-offset_right = 300.0
-offset_bottom = 40.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_font_sizes/font_size = 44
+mouse_filter = 2
+
+[node name="Banner" type="Label" parent="Root/BannerPanel"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(560, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 34
 horizontal_alignment = 1
 vertical_alignment = 1
+autowrap_mode = 3
 
-[node name="Hint" type="Label" parent="Root"]
-unique_name_in_owner = true
+[node name="Bottom" type="VBoxContainer" parent="Root"]
 layout_mode = 1
 anchors_preset = 12
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 16.0
-offset_top = -34.0
-offset_right = -16.0
-offset_bottom = -10.0
+offset_left = 12.0
+offset_top = -12.0
+offset_right = -12.0
+offset_bottom = -12.0
 grow_horizontal = 2
 grow_vertical = 0
-text = "Left click: place cannon     Right click: remove cannon     Esc: pause"
+mouse_filter = 2
+theme_override_constants/separation = 8
 
-[node name="Start" type="Button" parent="Root"]
+[node name="BuildRow" type="HFlowContainer" parent="Root/Bottom"]
+layout_mode = 2
+mouse_filter = 2
+alignment = 1
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 8
+
+[node name="ToolsPanel" type="PanelContainer" parent="Root/Bottom/BuildRow"]
 unique_name_in_owner = true
 visible = false
-layout_mode = 1
-anchors_preset = 7
-anchor_left = 0.5
-anchor_top = 1.0
-anchor_right = 0.5
-anchor_bottom = 1.0
-offset_left = -110.0
-offset_top = -112.0
-offset_right = 110.0
-offset_bottom = -52.0
-grow_horizontal = 2
-grow_vertical = 0
+layout_mode = 2
+
+[node name="Tools" type="HBoxContainer" parent="Root/Bottom/BuildRow/ToolsPanel"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="StartPanel" type="PanelContainer" parent="Root/Bottom/BuildRow"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+
+[node name="Start" type="Button" parent="Root/Bottom/BuildRow/StartPanel"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(200, 48)
+layout_mode = 2
 theme_override_font_sizes/font_size = 26
 text = "Start (Space)"
 
-[node name="Tools" type="HBoxContainer" parent="Root"]
+[node name="HintPanel" type="PanelContainer" parent="Root/Bottom"]
+layout_mode = 2
+
+[node name="Hint" type="Label" parent="Root/Bottom/HintPanel"]
 unique_name_in_owner = true
-visible = false
-layout_mode = 1
-anchors_preset = 2
-anchor_top = 1.0
-anchor_bottom = 1.0
-offset_left = 16.0
-offset_top = -112.0
-offset_right = 760.0
-offset_bottom = -52.0
-grow_vertical = 0
-theme_override_constants/separation = 10
+layout_mode = 2
+horizontal_alignment = 1
+text = "Left click: place cannon     Right click: remove cannon     Esc: pause"
+autowrap_mode = 3

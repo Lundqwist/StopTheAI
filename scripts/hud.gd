@@ -47,7 +47,9 @@ func show_tools(info: Dictionary, selected: String) -> void:
 ## The build phase: the AI waits, the player places and moves cannons, then presses Start.
 func show_build(active: bool, level_text := "") -> void:
 	%Start.visible = active
+	%StartPanel.visible = active
 	%Tools.visible = active
+	%ToolsPanel.visible = active
 	%Hint.text = HINT_BUILD if active else HINT_RUN
 	if active:
 		show_banner(level_text)
@@ -71,7 +73,9 @@ func show_level(index: int, level_name: String) -> void:
 func show_banner(text: String) -> void:
 	%Banner.text = text
 	%Banner.visible = true
+	%BannerPanel.visible = true
 
 
 func hide_banner() -> void:
 	%Banner.visible = false
+	%BannerPanel.visible = false

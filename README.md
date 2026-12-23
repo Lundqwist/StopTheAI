@@ -28,6 +28,10 @@ powershell tools\build_assets.ps1      # finds Blender, or set the BLENDER envir
 godot --headless --path . --import
 ```
 
+## Look and layout
+
+All text sits in brass-bordered panels from `assets/ui/steampunk_theme.tres`, placed by containers so nothing overlaps (the HUD panels wrap onto a second row in a narrow window). `tests/test_layout.gd` checks at 1280x720 and 1024x600, with the longest texts, that no two texts overlap and everything stays on screen, for the HUD, the run-end dialog, the pause menu and the main menu.
+
 ## Highscores
 
 The game is stand-alone: no login, no network and no helper program. The main menu shows the top 10 runs on this computer (date, score, rounds and difficulty), kept in `highscores.cfg` in the game's user folder. When a run ends with Done the score is added if it makes the list; a score of 0 or less never does. The list logic is in `scripts/logic/highscores.gd`.
