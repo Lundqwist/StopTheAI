@@ -15,14 +15,15 @@ const TARGET_HEIGHT := 0.85
 ## The kinds of cannon, in the order the player sees them, and what makes each one different.
 ## cooldown: seconds between shots. speed: ball speed. range: how far it sees. spread: aim error in radians.
 ## knock: how hard a ball pushes compared with a normal one. weight: how much a hit teaches the AI.
+## slow: how much of the AI's walking speed one hit takes away (hits add up and fade).
 ## scatter: how far (metres) a mortar shell may land from where it was aimed. scale and tint: how it looks.
 const KINDS := {
 	"normal": {"label": "Cannon", "cooldown": COOLDOWN, "speed": BALL_SPEED, "range": RANGE, "spread": 0.0,
-		"knock": 1.0, "weight": 1.0, "scatter": 0.0, "scale": 1.0, "tint": Color(1, 1, 1)},
+		"knock": 1.0, "slow": 0.0, "weight": 1.0, "scatter": 0.0, "scale": 1.0, "tint": Color(1, 1, 1)},
 	"gun": {"label": "Machine gun", "cooldown": 0.2, "speed": 16.0, "range": 11.0, "spread": 0.09,
-		"knock": 0.3, "weight": 0.2, "scatter": 0.0, "scale": 0.8, "tint": Color(0.95, 0.6, 0.2)},
+		"knock": 0.0, "slow": 0.15, "weight": 0.2, "scatter": 0.0, "scale": 0.8, "tint": Color(0.95, 0.6, 0.2)},
 	"mortar": {"label": "Mortar", "cooldown": 3.5, "speed": 0.0, "range": 14.0, "spread": 0.0,
-		"knock": 1.0, "weight": 1.0, "scatter": 0.5, "scale": 1.15, "tint": Color(0.4, 0.55, 0.35)},
+		"knock": 1.0, "slow": 0.0, "weight": 1.0, "scatter": 0.5, "scale": 1.15, "tint": Color(0.4, 0.55, 0.35)},
 }
 
 ## Which kind this is. Set before the cannon is added to the scene.
@@ -32,6 +33,7 @@ var ball_speed := BALL_SPEED
 var sight := RANGE
 var spread := 0.0
 var knock := 1.0
+var slow := 0.0
 var weight := 1.0
 var scatter := 0.0
 
@@ -45,6 +47,7 @@ func _ready() -> void:
 	sight = s.range
 	spread = s.spread
 	knock = s.knock
+	slow = s.slow
 	weight = s.weight
 	scatter = s.scatter
 	$Model.scale = Vector3.ONE * s.scale
@@ -138,6 +141,7 @@ func fire_at(target: Vector3) -> RigidBody3D:
 	if spread > 0.0:
 		ball.linear_velocity = ball.linear_velocity.rotated(Vector3.UP, randf_range(-spread, spread))
 	ball.knock_scale = knock
+	ball.slow = slow
 	ball.hit_weight = weight
 	var rapid := cooldown < 0.5
 	Effects.burst(get_parent(), global_position + ball.linear_velocity.normalized() * 0.9, Color(1.0, 0.8, 0.3),

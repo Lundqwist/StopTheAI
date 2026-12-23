@@ -17,7 +17,7 @@ func run(t) -> void:
 	var normal: Dictionary = Cannon.KINDS["normal"]
 	var gun: Dictionary = Cannon.KINDS["gun"]
 	t.check(gun.cooldown < normal.cooldown * 0.2, "the machine gun fires far faster")
-	t.check(gun.knock < normal.knock and gun.weight < normal.weight and gun.range < normal.range, "weaker, less learning, shorter range")
+	t.check(gun.knock == 0.0 and gun.slow > 0.0 and normal.slow == 0.0 and gun.weight < normal.weight and gun.range < normal.range, "the gun only slows: no push, less learning, shorter range")
 	t.check(Cannon.KINDS.keys()[0] == "normal", "normal is the first kind")
 
 	# Unlock rules.
@@ -70,7 +70,7 @@ func run(t) -> void:
 		if ball != null:
 			shots += 1
 			angles.append(ball.linear_velocity.angle_to(Cannon.aim_velocity(cannon.global_position, Vector3(0, 0.85, 0), 16.0, Vector3(0, -2.94, 0))))
-			t.check(is_equal_approx(ball.knock_scale, gun.knock) and is_equal_approx(ball.hit_weight, gun.weight), "gun balls carry the gun's push and weight")
+			t.check(is_equal_approx(ball.knock_scale, gun.knock) and is_equal_approx(ball.hit_weight, gun.weight) and is_equal_approx(ball.slow, gun.slow), "gun balls carry the gun's push, weight and slow")
 		await t.physics_frame
 		await t.physics_frame
 		await t.physics_frame
