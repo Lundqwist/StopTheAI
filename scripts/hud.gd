@@ -10,7 +10,7 @@ signal kind_chosen(kind: String)
 
 var _tool_buttons := {}
 
-const HINT_RUN := "Left click: place cannon     Right click: remove cannon     Esc: pause"
+const HINT_RUN := "Mouse: look     W A S D: move     Q / E: down / up     Shift: fast     Tab: free the mouse     Esc: pause"
 const HINT_BUILD := "Left click: place a cannon or drag one to move it     Right click: remove     Space: start the run"
 
 

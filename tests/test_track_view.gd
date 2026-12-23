@@ -28,12 +28,14 @@ func run(t) -> void:
 	t.check(runner.global_position.y > 0.5 and runner.global_position.x > -9.0, "the runner stands on the platform and walks")
 
 	# The camera looks at the middle of level 1 and shows all of it.
-	var cam: Camera3D = main.get_node("Camera")
+	var cam: GameCamera = main.get_node("Camera")
 	t.check(absf(cam.global_position.x) < 0.01 and absf(cam.global_position.z) < 0.01, "the camera is centred on level 1")
-	# Level 1 plus its strips is 25 m wide and 12 m deep; in a 16:9 window that is about the old size 14.
+	# Level 1 plus its strips is 25 m wide and 13 m deep: the camera is high enough to see all of it, looking straight down.
 	var window: Vector2 = t.root.get_visible_rect().size
-	var expected := maxf(12.0 + 2.0, 25.0 / (window.x / window.y))
-	t.check(absf(cam.size - expected) < 0.01, "the camera frames level 1 (size %.1f, wanted %.1f)" % [cam.size, expected])
+	var seen_y := 2.0 * cam.global_position.y * tan(deg_to_rad(cam.fov) * 0.5)
+	var seen_x := seen_y * window.x / window.y
+	t.check(seen_y >= 13.0 + 1.9 and seen_x >= 25.0 - 0.01, "the camera sees all of level 1 (%.1f x %.1f m)" % [seen_x, seen_y])
+	t.check((-cam.global_transform.basis.z).dot(Vector3.DOWN) > 0.999, "and looks straight down")
 
 	# The cannon limit and clearing.
 	var placer: CannonPlacer = main.get_node("CannonPlacer")

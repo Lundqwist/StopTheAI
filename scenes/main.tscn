@@ -8,6 +8,7 @@
 [ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="6"]
 [ext_resource type="PackedScene" path="res://scenes/pause_menu.tscn" id="7"]
 [ext_resource type="PackedScene" path="res://scenes/run_end.tscn" id="8"]
+[ext_resource type="Script" path="res://scripts/game_camera.gd" id="9"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape_runner"]
 radius = 0.3
@@ -30,9 +31,9 @@ environment = SubResource("Env")
 light_energy = 0.55
 
 [node name="Camera" type="Camera3D" parent="."]
-projection = 1
-size = 14.0
+fov = 50.0
 current = true
+script = ExtResource("9")
 
 [node name="TrackView" type="StaticBody3D" parent="."]
 script = ExtResource("4")
