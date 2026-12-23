@@ -55,10 +55,14 @@ func _ready() -> void:
 	scatter = s.scatter
 	$Model.scale = Vector3.ONE * s.scale
 	if s.tint != Color(1, 1, 1):
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = s.tint
+		# Only the brass body takes the colour; the iron, copper and glowing parts keep theirs.
 		for mesh: MeshInstance3D in $Model.find_children("*", "MeshInstance3D", true, false):
-			mesh.material_override = mat
+			for i in mesh.get_surface_override_material_count():
+				var base := mesh.mesh.surface_get_material(i) as StandardMaterial3D
+				if base != null and base.resource_name == "CannonBody":
+					var mat := base.duplicate() as StandardMaterial3D
+					mat.albedo_color = s.tint
+					mesh.set_surface_override_material(i, mat)
 
 
 ## Velocity that makes a ball with gravity `g` (a vector) fly from `origin` to `target` at `speed`.

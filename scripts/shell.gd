@@ -15,6 +15,7 @@ var _spent := false
 
 func _ready() -> void:
 	add_to_group("shells")
+	Effects.trail(self, Color(1.0, 0.4, 0.1), 0.34, 16)
 	contact_monitor = true
 	max_contacts_reported = 4
 	body_entered.connect(_on_body_entered)
