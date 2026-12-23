@@ -48,8 +48,7 @@ func explode() -> void:
 		return
 	_spent = true
 	var at := global_position
-	Effects.burst(get_parent(), at, Color(1.0, 0.55, 0.1), 40, 6.0)
-	Effects.burst(get_parent(), at, Color(1.0, 0.9, 0.5), 14, 3.0)
+	Effects.explosion(get_parent(), at, Color(1.0, 0.55, 0.1), 1.5)
 	Sfx.play(self, "hit")
 	var scene := get_tree().current_scene
 	if scene != null and scene.has_method("shake"):

@@ -182,7 +182,7 @@ func _on_crossed() -> void:
 func _on_knocked_off() -> void:
 	score.add_knockoff()
 	Sfx.play(self, "fall")
-	Effects.burst(self, runner.global_position + Vector3(0, 0.5, 0), Color(0.6, 0.85, 1.0), 30, 5.0)
+	Effects.explosion(self, runner.global_position + Vector3(0, 0.5, 0), Color(0.6, 0.85, 1.0), 1.0)
 	shake(0.8)
 	runner.brain.end_round(false)
 	_end_round("Knocked off!  +%d" % score.knockoff_points())

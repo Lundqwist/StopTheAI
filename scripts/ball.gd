@@ -32,7 +32,7 @@ func _on_body_entered(body: Node) -> void:
 		return
 	if body is Wall or body.is_in_group("barriers"):
 		_spent = true
-		Effects.burst(get_parent(), global_position, Color(0.4, 0.75, 1.0), 8, 2.5)
+		Effects.explosion(get_parent(), global_position, Color(0.4, 0.75, 1.0), 0.4)
 		queue_free()
 		return
 	if not body is AIRunner:
@@ -43,7 +43,11 @@ func _on_body_entered(body: Node) -> void:
 		queue_free()
 		return
 	runner.hit(linear_velocity * KNOCK_FACTOR * knock_scale, get_instance_id(), hit_weight, slow)
-	Effects.burst(get_parent(), global_position, Color(1.0, 0.55, 0.15), 20, 4.0)
+	if slow > 0.0:
+		# Machine-gun bullets hit often: a small burst is enough.
+		Effects.burst(get_parent(), global_position, Color(1.0, 0.55, 0.15), 20, 4.0)
+	else:
+		Effects.explosion(get_parent(), global_position, Color(1.0, 0.55, 0.15), 0.6)
 	Sfx.play(self, "hit")
 	hit_ai.emit(runner)
 	queue_free()

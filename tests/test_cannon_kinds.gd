@@ -75,7 +75,8 @@ func run(t) -> void:
 		await t.physics_frame
 		await t.physics_frame
 		await t.physics_frame
-	t.check(shots >= 5, "the machine gun fires many shots in a short time (%d in 80 frames)" % shots)
+	# The fire delay is random (up to 1.6 times the cooldown), so five shots are likely but four are possible.
+	t.check(shots >= 4, "the machine gun fires many shots in a short time (%d in 80 frames)" % shots)
 	var worst := 0.0
 	for a in angles:
 		worst = maxf(worst, a)
