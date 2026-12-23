@@ -4,8 +4,9 @@ extends RefCounted
 ##
 ## What it learns:
 ##  - Danger map: where along the platform it gets hit. It sprints through those places.
-##  - Ball prediction: it extrapolates each ball to its own z plane and changes speed (and steps
-##    sideways) when a ball would hit it.
+##  - Ball prediction: it follows every ball in flight (gravity included) and, when one would pass
+##    closer than its margin, tries each speed and sideways step, simulates a moment ahead and takes
+##    the move that stays furthest from all the balls.
 ##  - Shot lead: how far ahead of the runner the shots land on average.
 ##  - Reaction: every hit makes it dodge earlier and by a wider margin; every dodge relaxes it a bit.
 
@@ -16,15 +17,26 @@ const EDGE_Z := 1.5
 
 const MARGIN_START := 0.5
 const MARGIN_CAP := 1.5
-const REACTION_START := 0.4
-const REACTION_CAP := 1.2
+const REACTION_START := 0.5
+const REACTION_CAP := 1.4
 const MARGIN_STEP := 0.15
 const REACTION_STEP := 0.1
-const DODGE_RELAX := 0.98
-const DANGER_DECAY := 0.9
+const DODGE_RELAX := 0.99
+const DANGER_DECAY := 0.95
 const LEAD_RATE := 0.2
 const SPRINT_FACTOR := 1.3
-const SPEED_OPTIONS := [0.0, 0.5, 1.0, 1.5]
+const SPEED_OPTIONS := [0.0, 0.4, 0.7, 1.0, 1.3, 1.6, 2.0]
+## How far sideways (z) it may step to dodge, from where it stands.
+const SIDE_OPTIONS := [-1.0, -0.5, 0.0, 0.5, 1.0]
+## Dodging is planned in steps of this many seconds, at most this far ahead.
+const STEP_TIME := 0.05
+const MAX_HORIZON := 1.2
+## It looks a little past the reaction time when it compares moves.
+const HORIZON_EXTRA := 0.2
+const CLEARANCE_CAP := 1.5
+## The runner steers sideways like AIRunner does.
+const STEER_GAIN := 6.0
+const STEER_SPEED := 3.0
 ## Height range in which a ball would touch the runner.
 const HIT_Y_MIN := -0.1
 const HIT_Y_MAX := 1.8
@@ -56,7 +68,9 @@ func _init(seed_value: int = 0) -> void:
 func decide(ai_pos: Vector3, balls: Array) -> Vector2:
 	var present := {}
 	var threats := []
+	var live := []
 	var base := SPRINT_FACTOR if danger[_bin(ai_pos.x)] >= 0.5 else 1.0
+	var horizon := minf(reaction_time, MAX_HORIZON)
 	for b: Dictionary in balls:
 		var id: int = b.get("id", -1)
 		present[id] = true
@@ -70,10 +84,10 @@ func decide(ai_pos: Vector3, balls: Array) -> Vector2:
 				_threats.erase(id)
 				record_dodge()
 			continue
-		if imp.y < HIT_Y_MIN or imp.y > HIT_Y_MAX or imp.t > reaction_time:
-			continue
-		if _miss(imp, ai_pos, base) < dodge_margin:
-			threats.append({"id": id, "imp": imp, "vel": b.vel})
+		live.append(b)
+		# A threat comes closer than the margin if the runner just keeps walking.
+		if _clearance(ai_pos, base, ai_pos.z, [b], horizon) < dodge_margin:
+			threats.append(b)
 	# Threat balls that disappeared before reaching the runner count as dodged too.
 	for id in _threats.keys():
 		if not present.has(id):
@@ -82,23 +96,21 @@ func decide(ai_pos: Vector3, balls: Array) -> Vector2:
 	if threats.is_empty():
 		return Vector2(base, 0.0)
 
-	var best_f := base
+	for th: Dictionary in threats:
+		_threats[th.get("id", -1)] = true
+	# Try every move against every ball in flight and keep the one that stays furthest from all of them.
+	var best := Vector2(base, ai_pos.z)
 	var best_score := -INF
 	for f: float in SPEED_OPTIONS:
-		var worst := INF
-		for th in threats:
-			worst = minf(worst, _miss(th.imp, ai_pos, f))
-		var score := worst - 0.05 * absf(f - base) + 0.02 * signf(lead_bias) * (base - f) + _rng.randf() * 0.001
-		if score > best_score:
-			best_score = score
-			best_f = f
-	var urgent = threats[0]
-	for th in threats:
-		_threats[th.id] = true
-		if th.imp.t < urgent.imp.t:
-			urgent = th
-	var shift := signf(urgent.vel.z) * dodge_margin
-	return Vector2(best_f, clampf(ai_pos.z + shift, -EDGE_Z, EDGE_Z))
+		for dz: float in SIDE_OPTIONS:
+			var zt := clampf(ai_pos.z + dz, -EDGE_Z, EDGE_Z)
+			var clear := _clearance(ai_pos, f, zt, live, horizon + HORIZON_EXTRA)
+			var score := minf(clear, CLEARANCE_CAP) - 0.04 * absf(f - base) - 0.02 * absf(zt - ai_pos.z) \
+				+ 0.02 * signf(lead_bias) * (base - f) + _rng.randf() * 0.001
+			if score > best_score:
+				best_score = score
+				best = Vector2(f, zt)
+	return best
 
 
 ## A ball was fired. Learns how far ahead of the runner shots land.
@@ -165,7 +177,35 @@ func _impact(pos: Vector3, vel: Vector3, ai_pos: Vector3):
 	}
 
 
-## Distance in x between the ball and the runner when the ball arrives, if the runner moves at
-## `factor` times its normal speed.
-func _miss(imp: Dictionary, ai_pos: Vector3, factor: float) -> float:
-	return absf(imp.x - (ai_pos.x + run_speed * factor * imp.t))
+## The closest any of `balls` comes to the runner within `horizon` seconds if the runner walks at
+## `factor` times its normal speed and steers toward `target_z` the way AIRunner does. Balls fly on
+## a parabola; one only counts while it is at a height where it would touch the runner.
+func _clearance(ai_pos: Vector3, factor: float, target_z: float, balls: Array, horizon: float) -> float:
+	var best := INF
+	var rx := ai_pos.x
+	var rz := ai_pos.z
+	var steps := maxi(int(ceil(horizon / STEP_TIME)), 1)
+	for i in steps:
+		var t0 := i * STEP_TIME
+		var t1 := t0 + STEP_TIME
+		var vz := clampf((target_z - rz) * STEER_GAIN, -STEER_SPEED, STEER_SPEED)
+		var rx1 := rx + run_speed * factor * STEP_TIME
+		var rz1 := rz + vz * STEP_TIME
+		for b: Dictionary in balls:
+			var p0 := _ball_at(b, t0)
+			var p1 := _ball_at(b, t1)
+			if (p0.y + p1.y) * 0.5 < HIT_Y_MIN or (p0.y + p1.y) * 0.5 > HIT_Y_MAX:
+				continue
+			# Closest point of the straight piece of relative movement to the runner.
+			var a := Vector2(p0.x - rx, p0.z - rz)
+			var d := Vector2(p1.x - rx1, p1.z - rz1) - a
+			var len2 := d.length_squared()
+			var s := 0.0 if len2 < 0.000001 else clampf(-a.dot(d) / len2, 0.0, 1.0)
+			best = minf(best, (a + d * s).length())
+		rx = rx1
+		rz = rz1
+	return best
+
+
+func _ball_at(b: Dictionary, t: float) -> Vector3:
+	return b.pos + b.vel * t + Vector3(0.0, 0.5 * gravity_y * t * t, 0.0)

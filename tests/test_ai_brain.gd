@@ -44,6 +44,27 @@ func run(t) -> void:
 	d = b.decide(AI, [high])
 	t.check(d.x == 1.0, "a ball that passes high is ignored")
 
+	# It plans against every ball in flight: a move that dodges one ball must not run into the other.
+	b = AIBrain.new(1)
+	var arrive2 := 3.5 / 14.0
+	var ball_a := _ball(AI.x + b.run_speed * arrive2, 14.0, 1)
+	# A second ball from the other side, aimed where speeding up would put the runner.
+	var ball_b := _ball(AI.x + b.run_speed * 1.3 * arrive2, 14.0, 2)
+	ball_b.pos.z = -3.5
+	ball_b.vel.z = 14.0
+	var two := [ball_a, ball_b]
+	t.check(b._clearance(AI, 1.0, AI.z, two, 0.6) < 0.45, "walking on would be hit by a ball")
+	d = b.decide(AI, two)
+	t.check(b._clearance(AI, d.x, d.y, two, 0.6) > 0.45, "the chosen move stays clear of both balls")
+
+	# A volley that covers every place the runner can be cannot be dodged: it is not unbeatable magic.
+	b = AIBrain.new(1)
+	var volley := []
+	for i in 14:
+		volley.append(_ball(-2.0 + 0.4 * i, 14.0, i + 10))
+	d = b.decide(AI, volley)
+	t.check(b._clearance(AI, d.x, d.y, volley, 0.6) < 0.45, "a volley that covers everything still hits")
+
 	# Hits make it more careful, within caps.
 	b = AIBrain.new(1)
 	b.record_hit(Vector3(-3, 0.85, 0))
