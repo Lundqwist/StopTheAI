@@ -94,7 +94,7 @@ func start_run() -> void:
 		# Fly behind the start pad and look down the track; from here the player steers.
 		var start := track.point_at(AIRunner.START_S)
 		var along := track.tangent_at(AIRunner.START_S)
-		cam.enter_free(start - along * 6.0 + Vector3(0.0, 5.0, 0.0), start + along * 5.0)
+		cam.enter_follow(runner, along)
 
 
 ## How many cannons the player may place now: the start number plus one for every time the AI got across.

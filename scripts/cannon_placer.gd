@@ -7,7 +7,7 @@ signal cannons_changed
 signal kind_changed
 
 const CANNON_SCENE := preload("res://scenes/cannon.tscn")
-const CANNON_Y := 0.6
+const CANNON_Y := 0.3
 const REMOVE_RADIUS := 0.9
 const GROUND := Plane(Vector3.UP, 0.0)
 

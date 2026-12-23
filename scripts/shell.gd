@@ -4,8 +4,8 @@ extends RigidBody3D
 ## centre if it is within RADIUS. Nothing happens to an AI on the blue start pad.
 
 ## How far the blast reaches (metres, flat on the ground) and how hard it throws the AI at the centre.
-const RADIUS := 1.5
-const IMPULSE := 13.0
+const RADIUS := 2.4
+const IMPULSE := 16.0
 ## The shell gives up after this many seconds (it fell off the world).
 const LIFETIME := 5.0
 const FALL_LIMIT_Y := -3.0
@@ -15,7 +15,6 @@ var _spent := false
 
 func _ready() -> void:
 	add_to_group("shells")
-	Effects.trail(self, Color(1.0, 0.4, 0.1), 0.34, 16)
 	contact_monitor = true
 	max_contacts_reported = 4
 	body_entered.connect(_on_body_entered)
@@ -48,7 +47,7 @@ func explode() -> void:
 		return
 	_spent = true
 	var at := global_position
-	Effects.explosion(get_parent(), at, Color(1.0, 0.55, 0.1), 1.5)
+	Effects.explosion(get_parent(), at, Color(1.0, 0.55, 0.1), 2.2)
 	Sfx.play(self, "hit")
 	var runner := get_tree().get_first_node_in_group("ai_runner") as AIRunner
 	if runner != null and runner.is_active():

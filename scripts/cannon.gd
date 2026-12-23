@@ -5,12 +5,14 @@ extends Node3D
 const BALL_SCENE := preload("res://scenes/ball.tscn")
 const SHELL_SCENE := preload("res://scenes/shell.tscn")
 ## How long a mortar shell flies, in seconds. The mortar aims where the AI will be by then.
-const SHELL_TIME := 1.5
+const SHELL_TIME := 0.9
 const BALL_SPEED := 14.0
 const COOLDOWN := 1.5
 const RANGE := 13.0
 ## Height of the AI's centre, which the shots aim at.
 const TARGET_HEIGHT := 0.85
+## How far the wheels are below the cannon's origin (at scale 1).
+const MODEL_DROP := 0.3
 
 ## The kinds of cannon, in the order the player sees them, and what makes each one different.
 ## cooldown: seconds between shots. speed: ball speed. range: how far it sees. spread: aim error in radians.
@@ -54,6 +56,8 @@ func _ready() -> void:
 	weight = s.weight
 	scatter = s.scatter
 	$Model.scale = Vector3.ONE * s.scale
+	# The wheels reach 0.3 m below the middle of the model; lower or raise it so they rest on the ground.
+	$Model.position.y = MODEL_DROP * (s.scale - 1.0)
 	if s.tint != Color(1, 1, 1):
 		# Only the brass body takes the colour; the iron, copper and glowing parts keep theirs.
 		for mesh: MeshInstance3D in $Model.find_children("*", "MeshInstance3D", true, false):
@@ -128,7 +132,7 @@ func _lob(target: Vector3) -> Shell:
 	var g: Vector3 = ProjectSettings.get_setting("physics/3d/default_gravity_vector") \
 		* float(ProjectSettings.get_setting("physics/3d/default_gravity")) * shell.gravity_scale
 	shell.linear_velocity = aim_velocity_in_time(shell.global_position, target, SHELL_TIME, g)
-	Effects.burst(get_parent(), global_position + Vector3(0, 0.6, 0), Color(0.9, 0.9, 0.8), 14, 2.5)
+	Effects.burst(get_parent(), global_position + Vector3(0, 0.3, 0), Color(0.9, 0.9, 0.8), 14, 2.5)
 	Sfx.play(self, "shoot", 0.0)
 	return shell
 
