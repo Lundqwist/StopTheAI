@@ -34,6 +34,8 @@ The game is stand-alone: no login, no network and no helper program. The main me
 
 ## Cannons
 
+Cannons do not fire in a steady rhythm: after each shot the wait is the cannon's cooldown times a random factor from 1.0 to 1.6.
+
 The normal cannon knocks the AI off. The machine gun (from level 2) never pushes: each hit only slows the AI's walking, each hit takes 35% of its speed, hits add up to at most 85% and fade in about a second and a half, so a steady stream of fire slows it a lot. The mortar (from level 3) throws slow shells with an area knock-off.
 
 ## Difficulty
