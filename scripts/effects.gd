@@ -90,7 +90,7 @@ static func _particles(mesh: Mesh, amount: int, life: float, speed: Vector2, spr
 
 
 ## A soft round blob (white in the middle, clear at the edge) so that particle quads do not look square.
-static func _blob() -> GradientTexture2D:
+static func blob() -> GradientTexture2D:
 	var grad := Gradient.new()
 	grad.set_color(0, Color(1, 1, 1, 1))
 	grad.set_color(1, Color(1, 1, 1, 0))
@@ -107,7 +107,7 @@ static func _blob() -> GradientTexture2D:
 static func _glow(color: Color, additive := true, soft := false) -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
 	if soft:
-		mat.albedo_texture = _blob()
+		mat.albedo_texture = blob()
 	mat.albedo_color = color
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED

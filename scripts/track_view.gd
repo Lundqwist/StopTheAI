@@ -14,10 +14,13 @@ const LIFT := 0.01
 ## Size of the squares the cannon strips are drawn with.
 const ZONE_CELL := 0.25
 
-const STEEL := Color(0.62, 0.64, 0.7)
-const STEEL_SIDE := Color(0.38, 0.4, 0.46)
-const RAIL := Color(0.85, 0.7, 0.2)
-const SEAM := Color(0.5, 0.52, 0.58)
+const STEEL := Color(0.3, 0.29, 0.29)
+const STEEL_SIDE := Color(0.17, 0.16, 0.16)
+const RAIL := Color(0.78, 0.55, 0.16)
+const SEAM := Color(0.5, 0.36, 0.14)
+const RIVET := Color(0.9, 0.7, 0.3)
+## Distance between the brass rivets along the edges.
+const RIVET_EVERY := 0.6
 const START_PAD := Color(0.2, 0.45, 0.85)
 const FINISH_PAD := Color(0.2, 0.75, 0.35)
 const ZONE := Color(0.2, 0.35, 0.25)
@@ -99,12 +102,45 @@ func build(track: TrackDef) -> void:
 			mi.mesh = part.commit()
 			add_child(mi)
 	_barriers(track)
+	_rivets(track)
 	var shape := ConcavePolygonShape3D.new()
 	shape.backface_collision = true
 	shape.set_faces(solid)
 	var cs := CollisionShape3D.new()
 	cs.shape = shape
 	add_child(cs)
+
+
+## Brass rivets along both rails, drawn as one MultiMesh.
+func _rivets(track: TrackDef) -> void:
+	var spots: Array[Vector3] = []
+	var s := RIVET_EVERY * 0.5
+	while s < track.length():
+		var n := _smooth_normal(track, s)
+		var edge := track.half_width_at(s) - RAIL_WIDTH * 0.5
+		for side in [1.0, -1.0]:
+			spots.append(track.point_at(s) + n * edge * side + Vector3(0, LIFT * 2.0, 0))
+		s += RIVET_EVERY
+	var mesh := SphereMesh.new()
+	mesh.radius = 0.045
+	mesh.height = 0.06
+	mesh.radial_segments = 12
+	mesh.rings = 6
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = RIVET
+	mat.metallic = 0.9
+	mat.roughness = 0.3
+	mesh.material = mat
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = mesh
+	mm.instance_count = spots.size()
+	for i in spots.size():
+		mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, spots[i]))
+	var mmi := MultiMeshInstance3D.new()
+	mmi.name = "Rivets"
+	mmi.multimesh = mm
+	add_child(mmi)
 
 
 ## The wall sections of the level: one body with a box (mesh and collision) for every piece.
