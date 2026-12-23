@@ -85,6 +85,9 @@ func _physics_process(delta: float) -> void:
 	var runner_pos := Vector3(runner.global_position.x, TARGET_HEIGHT, runner.global_position.z)
 	if global_position.distance_to(runner_pos) > sight:
 		return
+	# A wall between the cannon and the AI: no shot (the mortar's shells fly over it).
+	if kind != "mortar" and runner.track.barrier_blocks(global_position, runner_pos):
+		return
 	var aim: Vector3
 	if kind == "mortar":
 		aim = mortar_target(runner.global_position, Vector3(runner.velocity.x, 0.0, runner.velocity.z))

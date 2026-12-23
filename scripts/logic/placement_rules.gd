@@ -13,10 +13,12 @@ const END_MARGIN := 0.5
 const SPECIAL_UNLOCK_LEVEL := {"gun": 1, "mortar": 2}
 ## Smallest distance between two cannons.
 const MIN_SPACING := 1.2
+## Cannons keep this far from a barrier.
+const BARRIER_CLEAR := 0.5
 
 
 ## True when `pos` is in a build zone of `track` (level 1 when null): its nearest point on the track is
-## ZONE_NEAR to ZONE_FAR outside the edge, and not within END_MARGIN of either end.
+## ZONE_NEAR to ZONE_FAR outside the edge, not within END_MARGIN of either end and not within BARRIER_CLEAR of a barrier.
 static func in_zone(pos: Vector3, track: TrackDef = null) -> bool:
 	if track == null:
 		track = Levels.track(0)
@@ -24,7 +26,8 @@ static func in_zone(pos: Vector3, track: TrackDef = null) -> bool:
 	var edge := track.half_width_at(p.x)
 	var away := absf(p.y)
 	return away >= edge + ZONE_NEAR and away <= edge + ZONE_FAR \
-		and p.x >= END_MARGIN and p.x <= track.length() - END_MARGIN
+		and p.x >= END_MARGIN and p.x <= track.length() - END_MARGIN \
+		and track.barrier_distance(Vector2(pos.x, pos.z)) >= BARRIER_CLEAR
 
 
 ## How many cannons of a special kind the player gets once `reached_level` is the highest level reached.

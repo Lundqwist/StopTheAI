@@ -21,6 +21,7 @@ const SEAM := Color(0.5, 0.52, 0.58)
 const START_PAD := Color(0.2, 0.45, 0.85)
 const FINISH_PAD := Color(0.2, 0.75, 0.35)
 const ZONE := Color(0.2, 0.35, 0.25)
+const BARRIER := Color(0.36, 0.33, 0.31)
 
 ## The area the cannon strips cover (x and z of the world).
 var zone_bounds := Rect2()
@@ -97,12 +98,45 @@ func build(track: TrackDef) -> void:
 			var mi := MeshInstance3D.new()
 			mi.mesh = part.commit()
 			add_child(mi)
+	_barriers(track)
 	var shape := ConcavePolygonShape3D.new()
 	shape.backface_collision = true
 	shape.set_faces(solid)
 	var cs := CollisionShape3D.new()
 	cs.shape = shape
 	add_child(cs)
+
+
+## The wall sections of the level: one body with a box (mesh and collision) for every piece.
+func _barriers(track: TrackDef) -> void:
+	var pieces := track.barrier_pieces()
+	if pieces.is_empty():
+		return
+	var body := StaticBody3D.new()
+	body.name = "Barriers"
+	body.add_to_group("barriers")
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = BARRIER
+	mat.metallic = 0.5
+	mat.roughness = 0.5
+	for p: Dictionary in pieces:
+		var size := Vector3(p.hl * 2.0, p.height, p.hw * 2.0)
+		var basis := Basis(Vector3.UP, atan2(-p.ax.y, p.ax.x))
+		var origin := Vector3(p.c.x, p.height * 0.5, p.c.y)
+		var mesh := MeshInstance3D.new()
+		var box := BoxMesh.new()
+		box.size = size
+		box.material = mat
+		mesh.mesh = box
+		mesh.transform = Transform3D(basis, origin)
+		body.add_child(mesh)
+		var shape := CollisionShape3D.new()
+		var box_shape := BoxShape3D.new()
+		box_shape.size = size
+		shape.shape = box_shape
+		shape.transform = Transform3D(basis, origin)
+		body.add_child(shape)
+	add_child(body)
 
 
 ## The cannon strips: every small square where PlacementRules allows a cannon, so that what is drawn is exactly
