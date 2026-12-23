@@ -1,6 +1,7 @@
 [gd_scene load_steps=2 format=3]
 
 [ext_resource type="Script" path="res://scripts/menu.gd" id="1"]
+[ext_resource type="Theme" path="res://assets/ui/steampunk_theme.tres" id="theme_1"]
 
 [node name="Menu" type="Control"]
 layout_mode = 3
@@ -10,6 +11,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1")
+theme = ExtResource("theme_1")
 
 [node name="Background" type="ColorRect" parent="."]
 layout_mode = 1
@@ -30,41 +32,44 @@ grow_vertical = 2
 
 [node name="Columns" type="HBoxContainer" parent="Center"]
 layout_mode = 2
-theme_override_constants/separation = 70
+theme_override_constants/separation = 30
 
-[node name="Left" type="VBoxContainer" parent="Center/Columns"]
+[node name="LeftPanel" type="PanelContainer" parent="Center/Columns"]
+layout_mode = 2
+
+[node name="Left" type="VBoxContainer" parent="Center/Columns/LeftPanel"]
 custom_minimum_size = Vector2(420, 0)
 layout_mode = 2
 theme_override_constants/separation = 14
 
-[node name="Title" type="Label" parent="Center/Columns/Left"]
+[node name="Title" type="Label" parent="Center/Columns/LeftPanel/Left"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 64
 text = "StopTheAI"
 horizontal_alignment = 1
 
-[node name="Tagline" type="Label" parent="Center/Columns/Left"]
+[node name="Tagline" type="Label" parent="Center/Columns/LeftPanel/Left"]
 custom_minimum_size = Vector2(420, 0)
 layout_mode = 2
 text = "Place cannons. Knock the AI off the platform before it learns to dodge."
 horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="Best" type="Label" parent="Center/Columns/Left"]
+[node name="Best" type="Label" parent="Center/Columns/LeftPanel/Left"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 22
 text = "Best 0"
 horizontal_alignment = 1
 
-[node name="DifficultyLabel" type="Label" parent="Center/Columns/Left"]
+[node name="DifficultyLabel" type="Label" parent="Center/Columns/LeftPanel/Left"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 22
 text = "Difficulty 1 - points x1.0"
 horizontal_alignment = 1
 
-[node name="Difficulty" type="HSlider" parent="Center/Columns/Left"]
+[node name="Difficulty" type="HSlider" parent="Center/Columns/LeftPanel/Left"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(300, 28)
 layout_mode = 2
@@ -75,43 +80,46 @@ value = 1.0
 tick_count = 10
 ticks_on_borders = true
 
-[node name="Play" type="Button" parent="Center/Columns/Left"]
+[node name="Play" type="Button" parent="Center/Columns/LeftPanel/Left"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(220, 48)
 layout_mode = 2
 size_flags_horizontal = 4
 text = "Play"
 
-[node name="Reset" type="Button" parent="Center/Columns/Left"]
+[node name="Reset" type="Button" parent="Center/Columns/LeftPanel/Left"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(220, 48)
 layout_mode = 2
 size_flags_horizontal = 4
 text = "Reset score"
 
-[node name="Quit" type="Button" parent="Center/Columns/Left"]
+[node name="Quit" type="Button" parent="Center/Columns/LeftPanel/Left"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(220, 48)
 layout_mode = 2
 size_flags_horizontal = 4
 text = "Quit"
 
-[node name="Right" type="VBoxContainer" parent="Center/Columns"]
+[node name="RightPanel" type="PanelContainer" parent="Center/Columns"]
+layout_mode = 2
+
+[node name="Right" type="VBoxContainer" parent="Center/Columns/RightPanel"]
 custom_minimum_size = Vector2(430, 0)
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="ListTitle" type="Label" parent="Center/Columns/Right"]
+[node name="ListTitle" type="Label" parent="Center/Columns/RightPanel/Right"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 32
 text = "Highscores"
 
-[node name="ListStatus" type="Label" parent="Center/Columns/Right"]
+[node name="ListStatus" type="Label" parent="Center/Columns/RightPanel/Right"]
 unique_name_in_owner = true
 layout_mode = 2
 text = ""
 
-[node name="Rows" type="GridContainer" parent="Center/Columns/Right"]
+[node name="Rows" type="GridContainer" parent="Center/Columns/RightPanel/Right"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/h_separation = 22
