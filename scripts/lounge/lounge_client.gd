@@ -64,12 +64,12 @@ func load_scores() -> void:
 
 
 ## Adds a finished run to the list. Returns "" when it was saved, otherwise an error word.
-func submit_score(score: int, rounds: int) -> String:
+func submit_score(score: int, rounds: int, difficulty := 1) -> String:
 	if not is_logged_in():
 		return LoungeApi.NOT_LOGGED_IN
 	var headers := PackedStringArray(["Content-Type: application/json", "Authorization: Bearer " + _token])
 	var reply: Dictionary = await transport.http("POST", LoungeApi.submit_url(server), headers,
-			LoungeApi.submit_body(score, rounds))
+			LoungeApi.submit_body(score, rounds, difficulty))
 	var error := LoungeApi.submit_error(reply["status"])
 	if error == LoungeApi.NOT_LOGGED_IN:
 		state = LoungeApi.NOT_LOGGED_IN

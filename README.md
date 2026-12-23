@@ -34,6 +34,10 @@ Players log in with LunaLounge, not in this game. The main menu shows who is log
 
 The game asks `lounge-whoami.exe` (from the LunaLounge repo, built with `scripts\publish-whoami.ps1`) who is logged in. Put it in the same folder as `StopTheAI.exe`, or point to it with the `LUNALOUNGE_WHOAMI` environment variable (needed when running from the editor). `LUNALOUNGE_SERVER` changes the server address (default `https://lounge.lundqwist.se`). The game is registered on the server as `stop-the-ai`.
 
+## Difficulty
+
+The main menu has a difficulty slider from 1 to 10 (kept for next time). The points for knocking the AI off (100) and the penalty for letting it across (-50) are multiplied by x1.0 at difficulty 1 up to x5.0 at difficulty 10 in equal steps, and the AI starts the run more careful (up to half way to its caps) and learns up to twice as much from every hit. The score sent to LunaLounge carries the difficulty, and the highscore list shows ", difficulty N" after the rounds for scores above 1. The scale is in `scripts/logic/difficulty.gd`; the AI's part is `AIBrain.set_difficulty`.
+
 ## Levels
 
 The game has four levels: Straight, S-bend, Zig-zag and Bridge. When the AI gets across (the player failed) the game moves to the next level and the player gets one more cannon for the rest of the run (a run starts with 4). When the AI is knocked off the same level is played again. After the last level it starts again at level 1. On a new level the cannons are cleared.

@@ -8,6 +8,13 @@ var save_path := "user://save.cfg"
 
 
 func _ready() -> void:
+	Difficulty.load_saved()
+	%Difficulty.min_value = Difficulty.MIN
+	%Difficulty.max_value = Difficulty.MAX
+	%Difficulty.step = 1
+	%Difficulty.value = Difficulty.level
+	%Difficulty.value_changed.connect(_on_difficulty_changed)
+	_show_difficulty()
 	%Play.pressed.connect(play)
 	%Reset.pressed.connect(reset_score)
 	%Quit.pressed.connect(func(): get_tree().quit())
@@ -25,6 +32,16 @@ func refresh_lounge() -> void:
 	%ListStatus.text = "Loading the list..."
 	Lounge.refresh_login()
 	Lounge.load_scores()
+
+
+func _on_difficulty_changed(value: float) -> void:
+	Difficulty.level = Difficulty.clamped(int(value))
+	Difficulty.save()
+	_show_difficulty()
+
+
+func _show_difficulty() -> void:
+	%DifficultyLabel.text = Difficulty.label(Difficulty.level)
 
 
 func play() -> void:
@@ -64,7 +81,7 @@ func _show_scores() -> void:
 	%ListStatus.text = ""
 	var rank := 1
 	for entry in Lounge.scores:
-		for text in ["%d." % rank, LoungeApi.display_name(entry), str(entry["score"]), "%d rounds" % entry["rounds"]]:
+		for text in ["%d." % rank, LoungeApi.display_name(entry), str(entry["score"]), LoungeApi.rounds_text(entry)]:
 			var label := Label.new()
 			label.text = text
 			%Rows.add_child(label)

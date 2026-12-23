@@ -7,6 +7,8 @@ const CROSSED_POINTS := -50
 ## A run asks whether to go on after this many rounds.
 const ROUNDS_PER_BATCH := 10
 
+## The difficulty of this run (see Difficulty): it multiplies both kinds of points.
+var difficulty := Difficulty.MIN
 var score := 0
 ## Rounds finished so far.
 var round := 0
@@ -20,11 +22,20 @@ func _init(save_path: String = "user://save.cfg") -> void:
 
 
 func add_knockoff() -> void:
-	_finish_round(KNOCKOFF_POINTS)
+	_finish_round(knockoff_points())
 
 
 func add_ai_crossed() -> void:
-	_finish_round(CROSSED_POINTS)
+	_finish_round(crossed_points())
+
+
+## The points for knocking the AI off, and the penalty (negative) when it gets across, at this difficulty.
+func knockoff_points() -> int:
+	return Difficulty.points(KNOCKOFF_POINTS, difficulty)
+
+
+func crossed_points() -> int:
+	return Difficulty.points(CROSSED_POINTS, difficulty)
 
 
 ## True when the rounds played so far fill a batch of 10 (10, 20, ...).

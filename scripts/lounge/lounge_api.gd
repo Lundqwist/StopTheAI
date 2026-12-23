@@ -43,11 +43,11 @@ static func submit_url(server: String) -> String:
 	return "%s/v1/games/%s/scores" % [server.trim_suffix("/"), GAME_SLUG]
 
 
-static func submit_body(score: int, rounds: int) -> String:
-	return JSON.stringify({"score": score, "rounds": rounds})
+static func submit_body(score: int, rounds: int, difficulty := 1) -> String:
+	return JSON.stringify({"score": score, "rounds": rounds, "difficulty": difficulty})
 
 
-## The list from the server as an Array of {name, score, rounds, pirate}. Null when the answer is not a list.
+## The list from the server as an Array of {name, score, rounds, pirate, difficulty}. Null when the answer is not a list.
 static func parse_scores(text: String):
 	var parsed = _parse(text)
 	if not parsed is Dictionary or not parsed.get("entries") is Array:
@@ -60,8 +60,17 @@ static func parse_scores(text: String):
 		list.append({
 			"name": e["name"], "score": int(e["score"]), "rounds": int(e["rounds"]),
 			"pirate": e.get("pirate") == true,
+			"difficulty": int(e["difficulty"]) if e.get("difficulty") is float else 1,
 		})
 	return list
+
+
+## The rounds as the list shows them, with the difficulty when it is above 1 (like the lounge does).
+static func rounds_text(entry: Dictionary) -> String:
+	var text := "%d rounds" % entry["rounds"]
+	if int(entry.get("difficulty", 1)) > 1:
+		text += ", difficulty %d" % entry["difficulty"]
+	return text
 
 
 ## The name as the list shows it: pirates get the lounge's own mark.

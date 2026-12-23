@@ -24,7 +24,9 @@ func _api(t) -> void:
 	t.check(LoungeApi.scores_url("https://x.test/", 5) == "https://x.test/v1/games/stop-the-ai/scores?limit=5", "scores url")
 	t.check(LoungeApi.submit_url("https://x.test") == "https://x.test/v1/games/stop-the-ai/scores", "submit url")
 	var body = JSON.parse_string(LoungeApi.submit_body(420, 10))
-	t.check(body["score"] == 420.0 and body["rounds"] == 10.0 and body.size() == 2, "submit body has score and rounds only")
+	t.check(body["score"] == 420.0 and body["rounds"] == 10.0 and body["difficulty"] == 1.0 and body.size() == 3, "submit body has score, rounds and difficulty 1")
+	var hard = JSON.parse_string(LoungeApi.submit_body(2100, 10, 7))
+	t.check(hard["difficulty"] == 7.0, "submit body carries the chosen difficulty")
 
 	var list = LoungeApi.parse_scores('{"entries":[{"name":"Luna","score":800,"rounds":30,"achievedAtUtc":"2026-12-22T10:00:00Z","pirate":false},'
 			+ '{"name":"Max","score":500,"rounds":20,"achievedAtUtc":"2026-12-22T11:00:00Z","pirate":true}]}')

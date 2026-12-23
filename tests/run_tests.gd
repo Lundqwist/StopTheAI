@@ -14,6 +14,8 @@ func check(cond: bool, msg: String) -> void:
 
 
 func _initialize() -> void:
+	# Tests must not read or write the player's own settings.
+	Difficulty.path = ""
 	var dir := DirAccess.open("res://tests")
 	var files: Array[String] = []
 	for f in dir.get_files():
