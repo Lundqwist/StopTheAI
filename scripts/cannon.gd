@@ -37,6 +37,9 @@ var slow := 0.0
 var weight := 1.0
 var scatter := 0.0
 
+## After a shot the wait is the cooldown times a random factor from 1 to this.
+const DELAY_JITTER := 1.6
+
 var _cooldown_left := 0.0
 
 
@@ -102,6 +105,10 @@ func mortar_target(runner_pos: Vector3, runner_vel: Vector3) -> Vector3:
 
 
 ## The time between shots this cannon uses (for tests).
+func wait_left_for_test() -> float:
+	return _cooldown_left
+
+
 func fire_cooldown_for_test() -> float:
 	return cooldown
 
@@ -129,7 +136,7 @@ static func aim_velocity_in_time(origin: Vector3, target: Vector3, seconds: floa
 func fire_at(target: Vector3) -> RigidBody3D:
 	if _cooldown_left > 0.0:
 		return null
-	_cooldown_left = cooldown
+	_cooldown_left = cooldown * randf_range(1.0, DELAY_JITTER)
 	if kind == "mortar":
 		return _lob(target)
 	var ball: Ball = BALL_SCENE.instantiate()
