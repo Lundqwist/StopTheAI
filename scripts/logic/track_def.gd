@@ -111,12 +111,19 @@ func half_width_at(s: float) -> float:
 	return lerpf(_half_widths[i], _half_widths[i + 1], _frac(s))
 
 
-## Where a world position is on the track: Vector2(s, offset) for the nearest piece.
-func project(pos: Vector3) -> Vector2:
+## Where a world position is on the track: Vector2(s, offset) for the nearest piece. With `s_hint` (0 or
+## more) only the pieces within `window` metres of it are searched, so on a bend that doubles back a position
+## is never taken for the other part of the track.
+func project(pos: Vector3, s_hint := -1.0, window := 4.0) -> Vector2:
 	var p := Vector2(pos.x, pos.z)
 	var best_d := INF
 	var best := Vector2.ZERO
-	for i in _points.size() - 1:
+	var first := 0
+	var last := _points.size() - 2
+	if s_hint >= 0.0:
+		first = clampi(int(floor((s_hint - window) / _step)), 0, last)
+		last = clampi(int(ceil((s_hint + window) / _step)), first, last)
+	for i in range(first, last + 1):
 		var a := _points[i]
 		var d := _points[i + 1] - a
 		var len2 := d.length_squared()

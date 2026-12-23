@@ -44,6 +44,12 @@ const HIT_Y_MAX := 1.8
 var run_speed := 2.5
 var gravity_y := -9.8 * 0.3
 
+## The stretch of the track the danger map covers, in the track's own frame (x runs from -length/2 to length/2).
+var span_min := X_MIN
+var span_max := X_MAX
+## How far from the middle line it may go; the runner sets it from the track width.
+var edge_z := EDGE_Z
+
 var dodge_margin := MARGIN_START
 var reaction_time := REACTION_START
 var danger := PackedFloat32Array()
@@ -52,6 +58,8 @@ var shots_seen := 0
 var dodges := 0
 var hits := 0
 
+var _danger_by_level := {}
+var _level := 0
 var _rng := RandomNumberGenerator.new()
 var _seen := {}
 var _threats := {}
@@ -61,6 +69,22 @@ func _init(seed_value: int = 0) -> void:
 	_rng.seed = seed_value
 	danger.resize(BIN_COUNT)
 	danger.fill(0.0)
+
+
+## Moves to another level: the danger map is kept per level, what it learned about margin and reaction time
+## stays. `length` is the track length; positions are then given in the track's own frame.
+func use_level(id: int, length: float) -> void:
+	_danger_by_level[_level] = danger
+	_level = id
+	danger = _danger_by_level.get(id, PackedFloat32Array())
+	if danger.size() != BIN_COUNT:
+		danger = PackedFloat32Array()
+		danger.resize(BIN_COUNT)
+		danger.fill(0.0)
+	span_min = -length * 0.5
+	span_max = length * 0.5
+	_seen.clear()
+	_threats.clear()
 
 
 ## `balls` is an Array of {id: int, pos: Vector3, vel: Vector3}.
@@ -103,7 +127,7 @@ func decide(ai_pos: Vector3, balls: Array) -> Vector2:
 	var best_score := -INF
 	for f: float in SPEED_OPTIONS:
 		for dz: float in SIDE_OPTIONS:
-			var zt := clampf(ai_pos.z + dz, -EDGE_Z, EDGE_Z)
+			var zt := clampf(ai_pos.z + dz, -edge_z, edge_z)
 			var clear := _clearance(ai_pos, f, zt, live, horizon + HORIZON_EXTRA)
 			var score := minf(clear, CLEARANCE_CAP) - 0.04 * absf(f - base) - 0.02 * absf(zt - ai_pos.z) \
 				+ 0.02 * signf(lead_bias) * (base - f) + _rng.randf() * 0.001
@@ -159,7 +183,7 @@ func to_dict() -> Dictionary:
 
 
 func _bin(x: float) -> int:
-	var f := (x - X_MIN) / (X_MAX - X_MIN)
+	var f := (x - span_min) / (span_max - span_min)
 	return clampi(int(floor(f * BIN_COUNT)), 0, BIN_COUNT - 1)
 
 

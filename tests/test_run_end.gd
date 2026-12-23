@@ -13,7 +13,7 @@ func _make_main(t) -> Node3D:
 
 func _finish_round_by_crossing(t, main: Node3D) -> void:
 	var runner: AIRunner = main.get_node("AIRunner")
-	runner.global_position.x = AIRunner.FINISH_X - 0.05
+	runner.place_at_progress(runner.track.length() - AIRunner.FINISH_GAP - 0.05)
 	for i in 5:
 		await t.physics_frame
 

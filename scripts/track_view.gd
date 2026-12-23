@@ -22,6 +22,9 @@ const START_PAD := Color(0.2, 0.45, 0.85)
 const FINISH_PAD := Color(0.2, 0.75, 0.35)
 const ZONE := Color(0.2, 0.35, 0.25)
 
+## The area the cannon strips cover (x and z of the world).
+var zone_bounds := Rect2()
+
 var _track: TrackDef
 
 
@@ -107,6 +110,8 @@ func build(track: TrackDef) -> void:
 func _zone_cells(part: _Mesh, track: TrackDef) -> void:
 	var area := track.bounds().grow(PlacementRules.ZONE_FAR + 0.5)
 	var lift := Vector3(0, -LIFT, 0)
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
 	var x := snappedf(area.position.x, ZONE_CELL)
 	while x < area.end.x:
 		var z := snappedf(area.position.y, ZONE_CELL)
@@ -114,8 +119,11 @@ func _zone_cells(part: _Mesh, track: TrackDef) -> void:
 			if PlacementRules.in_zone(Vector3(x + ZONE_CELL * 0.5, 0.0, z + ZONE_CELL * 0.5), track):
 				part.quad(Vector3(x, 0, z) + lift, Vector3(x + ZONE_CELL, 0, z) + lift,
 					Vector3(x + ZONE_CELL, 0, z + ZONE_CELL) + lift, Vector3(x, 0, z + ZONE_CELL) + lift, Vector3.UP)
+				lo = lo.min(Vector2(x, z))
+				hi = hi.max(Vector2(x + ZONE_CELL, z + ZONE_CELL))
 			z += ZONE_CELL
 		x += ZONE_CELL
+	zone_bounds = Rect2(lo, hi - lo) if lo.x < INF else Rect2()
 
 
 ## A coloured patch across the full width of the track between progress `from` and `to`.
