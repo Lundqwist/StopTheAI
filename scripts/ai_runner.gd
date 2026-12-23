@@ -38,6 +38,12 @@ const LATERAL_SPEED := 3.0
 const STAND_HEIGHT := 0.85
 ## The runner turns to face along the track at this rate.
 const TURN_RATE := 10.0
+## Teleporting in: how long the AI takes to appear out of the portal at the start.
+const APPEAR_TIME := 0.9
+## Teleporting out: how long it takes to walk into the portal at the end and vanish.
+const VANISH_TIME := 0.7
+## A speed factor above this counts as a sprint.
+const SPRINT_MIN := 1.05
 
 ## The track the runner walks.
 var track: TrackDef = Levels.track(0)
@@ -57,12 +63,20 @@ var _stun_left := 0.0
 var _model: Node3D
 var _progress := START_S
 var _anim: AnimationPlayer
+var _sprinting := false
+var _appear_left := 0.0
+var _vanish_left := 0.0
+var _vanish_from := Vector3.ZERO
+var _magic: SprintMagic
 
 
 func _ready() -> void:
 	add_to_group("ai_runner")
 	_anim = find_child("AnimationPlayer", true, false) as AnimationPlayer
 	_model = get_node_or_null("Model") as Node3D
+	_magic = SprintMagic.new()
+	_magic.name = "SprintMagic"
+	add_child(_magic)
 	if _anim != null and not _anim.get_animation_list().is_empty():
 		var anim_name := _anim.get_animation_list()[0]
 		_anim.get_animation(anim_name).loop_mode = Animation.LOOP_LINEAR
@@ -77,6 +91,21 @@ func is_active() -> bool:
 ## True during a roll: nothing can hit the runner.
 func is_rolling() -> bool:
 	return _roll_left > 0.0
+
+
+## True while the runner runs faster than normal (through a dangerous stretch).
+func is_sprinting() -> bool:
+	return _sprinting
+
+
+## True while it is appearing out of the start portal.
+func is_appearing() -> bool:
+	return _appear_left > 0.0
+
+
+## True while it walks into the end portal.
+func is_vanishing() -> bool:
+	return _vanish_left > 0.0
 
 
 ## Seconds until the next roll is possible.
@@ -160,6 +189,15 @@ func reset() -> void:
 	_roll_cd = 0.0
 	_wall_cd = 0.0
 	_stun_left = 0.0
+	_sprinting = false
+	_vanish_left = 0.0
+	_appear_left = 0.0
+	if _model != null:
+		_model.scale = Vector3.ONE
+	if is_inside_tree():
+		for old in get_tree().get_nodes_in_group("spawn_portals"):
+			old.free()
+		_materialize()
 	for old in get_tree().get_nodes_in_group("walls") if is_inside_tree() else []:
 		old.queue_free()
 	_tumble()
@@ -191,6 +229,41 @@ func hit(impulse: Vector3, ball_id: int = -1, weight := 1.0, slow := 0.0) -> voi
 	_slow = minf(_slow + slow, SLOW_MAX)
 
 
+func _process(delta: float) -> void:
+	if _appear_left > 0.0:
+		_appear_left = maxf(_appear_left - delta, 0.0)
+		var k := 1.0 - _appear_left / APPEAR_TIME
+		if _model != null:
+			# It grows out of the portal, a little late so the portal opens first.
+			var g := smoothstep(0.25, 1.0, k)
+			_model.scale = Vector3.ONE * maxf(g, 0.001)
+	if _vanish_left > 0.0:
+		_vanish_left = maxf(_vanish_left - delta, 0.0)
+		var k := 1.0 - _vanish_left / VANISH_TIME
+		global_position = _vanish_from.lerp(_vanish_to(), smoothstep(0.0, 1.0, k))
+		if _model != null:
+			_model.scale = Vector3.ONE * maxf(1.0 - smoothstep(0.35, 1.0, k), 0.001)
+		if _vanish_left <= 0.0:
+			Effects.burst(get_parent(), _vanish_to(), Color(0.75, 0.8, 1.0), 30, 3.5)
+	if _magic != null:
+		_magic.active = not _done and (is_rolling() or _sprinting)
+
+
+## The spot in the end portal the runner walks to.
+func _vanish_to() -> Vector3:
+	return track.point_at(track.length()) + Vector3(0, STAND_HEIGHT, 0)
+
+
+## Opens a portal at the runner's feet and starts it growing out of it.
+func _materialize() -> void:
+	var feet := global_position - Vector3(0, STAND_HEIGHT, 0)
+	var portal := Portal.create(get_parent(), feet, track.tangent_at(progress()), APPEAR_TIME + 0.2, "spawn_portals")
+	portal.flash()
+	_appear_left = APPEAR_TIME
+	if _model != null:
+		_model.scale = Vector3.ONE * 0.001
+
+
 func _physics_process(delta: float) -> void:
 	if _done or hold:
 		return
@@ -205,6 +278,7 @@ func _physics_process(delta: float) -> void:
 	_roll_left = maxf(_roll_left - delta, 0.0)
 	var factor := 1.0
 	var lateral := 0.0
+	_sprinting = false
 	# The gap it can walk through ahead: the track less its edges and any barrier on the path.
 	var band := track.free_band(s, LOOKAHEAD)
 	var z_now := _local(global_position, s).z
@@ -215,6 +289,7 @@ func _physics_process(delta: float) -> void:
 		var here := _local(global_position, s)
 		var d := brain.decide(here, _visible_balls(s))
 		factor = d.x
+		_sprinting = factor > SPRINT_MIN
 		lateral = clampf((clampf(d.y, band.x, band.y) - here.z) * 6.0, -LATERAL_SPEED, LATERAL_SPEED)
 		if not is_rolling() and brain.wants_roll():
 			roll(brain.roll_side(here.z, (band.x + band.y) * 0.5))
@@ -249,6 +324,7 @@ func _physics_process(delta: float) -> void:
 		knocked_off.emit()
 	elif progress() >= track.length() - FINISH_GAP:
 		_finish()
+		_vanish()
 		crossed.emit()
 
 
@@ -256,6 +332,16 @@ func _physics_process(delta: float) -> void:
 func _tumble() -> void:
 	if _model != null:
 		_model.rotation.x = TAU * _roll_dir * (1.0 - _roll_left / ROLL_TIME) if is_rolling() else 0.0
+
+
+## Having got across, it walks into the portal at the end of the track and teleports away.
+func _vanish() -> void:
+	_vanish_from = global_position
+	_vanish_left = VANISH_TIME
+	_appear_left = 0.0
+	_sprinting = false
+	for portal: Portal in get_tree().get_nodes_in_group("end_portal"):
+		portal.flash()
 
 
 func _finish() -> void:
