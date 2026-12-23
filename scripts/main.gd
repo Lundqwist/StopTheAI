@@ -30,6 +30,9 @@ var skip_build_phase := false
 ## True while the player places and moves cannons before a run; the AI waits on the pad.
 var building := false
 
+## The buildings and machines round the platform.
+var scenery: Scenery
+
 var _trauma := 0.0
 ## The level to go to after the round in progress, or -1.
 var _next_level := -1
@@ -45,7 +48,10 @@ var _next_level := -1
 
 func _ready() -> void:
 	get_viewport().size_changed.connect(_frame_camera)
-	$Sun.rotation_degrees = Vector3(-70, 0, 0)
+	Atmosphere.apply($Environment.environment, $Sun)
+	scenery = Scenery.new()
+	scenery.name = "Scenery"
+	add_child(scenery)
 	score = ScoreKeeper.new(save_path)
 	score.load_saved()
 	score.difficulty = difficulty
@@ -103,6 +109,7 @@ func load_level(index: int) -> void:
 	level_index = clampi(index, 0, Levels.count() - 1)
 	track = Levels.track(level_index)
 	track_view.build(track)
+	scenery.build(track, track_view.zone_bounds, level_index)
 	placer.track = track
 	placer.max_cannons = max_cannons()
 	reached_level = maxi(reached_level, level_index)
