@@ -155,4 +155,10 @@ func _visible_balls(s: float) -> Array:
 	for b: Ball in get_tree().get_nodes_in_group("balls"):
 		var pos := _local(b.global_position, s)
 		list.append({"id": b.get_instance_id(), "pos": pos, "vel": track.local_dir(b.linear_velocity, s)})
+	# A mortar shell is a blast that will happen at a known place and time.
+	for shell: Shell in get_tree().get_nodes_in_group("shells"):
+		var land := shell.landing()
+		var spot := _local(land.pos + Vector3(0, STAND_HEIGHT, 0), s)
+		list.append({"id": shell.get_instance_id(), "blast": true, "pos": spot, "vel": Vector3.ZERO,
+			"t": land.time, "radius": Shell.RADIUS})
 	return list

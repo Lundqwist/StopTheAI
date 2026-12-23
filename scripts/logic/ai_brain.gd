@@ -40,6 +40,8 @@ const STEER_SPEED := 3.0
 ## Height range in which a ball would touch the runner.
 const HIT_Y_MIN := -0.1
 const HIT_Y_MAX := 1.8
+## How close the middle of a ball must come to the middle of the runner to touch it (0.3 body + 0.15 ball).
+const HIT_DISTANCE := 0.45
 
 var run_speed := 2.5
 var gravity_y := -9.8 * 0.3
@@ -87,17 +89,24 @@ func use_level(id: int, length: float) -> void:
 	_threats.clear()
 
 
-## `balls` is an Array of {id: int, pos: Vector3, vel: Vector3}.
+## `balls` is an Array of {id: int, pos: Vector3, vel: Vector3}. A mortar shell comes as a blast instead:
+## {id, blast: true, pos: where it lands, vel: zero, t: seconds until it lands, radius: how far the blast reaches}.
 ## Returns Vector2(speed factor, target z).
 func decide(ai_pos: Vector3, balls: Array) -> Vector2:
 	var present := {}
 	var threats := []
 	var live := []
+	var live_blasts := []
 	var base := SPRINT_FACTOR if danger[_bin(ai_pos.x)] >= 0.5 else 1.0
 	var horizon := minf(reaction_time, MAX_HORIZON)
 	for b: Dictionary in balls:
 		var id: int = b.get("id", -1)
 		present[id] = true
+		if b.get("blast", false):
+			live_blasts.append(b)
+			if _clearance(ai_pos, base, ai_pos.z, [], horizon, [b]) < dodge_margin:
+				threats.append(b)
+			continue
 		var imp = _impact(b.pos, b.vel, ai_pos)
 		if id >= 0 and not _seen.has(id):
 			_seen[id] = true
@@ -128,7 +137,7 @@ func decide(ai_pos: Vector3, balls: Array) -> Vector2:
 	for f: float in SPEED_OPTIONS:
 		for dz: float in SIDE_OPTIONS:
 			var zt := clampf(ai_pos.z + dz, -edge_z, edge_z)
-			var clear := _clearance(ai_pos, f, zt, live, horizon + HORIZON_EXTRA)
+			var clear := _clearance(ai_pos, f, zt, live, horizon + HORIZON_EXTRA, live_blasts)
 			var score := minf(clear, CLEARANCE_CAP) - 0.04 * absf(f - base) - 0.02 * absf(zt - ai_pos.z) \
 				+ 0.02 * signf(lead_bias) * (base - f) + _rng.randf() * 0.001
 			if score > best_score:
@@ -205,7 +214,10 @@ func _impact(pos: Vector3, vel: Vector3, ai_pos: Vector3):
 ## The closest any of `balls` comes to the runner within `horizon` seconds if the runner walks at
 ## `factor` times its normal speed and steers toward `target_z` the way AIRunner does. Balls fly on
 ## a parabola; one only counts while it is at a height where it would touch the runner.
-func _clearance(ai_pos: Vector3, factor: float, target_z: float, balls: Array, horizon: float) -> float:
+## `blasts` (see decide) count at the moment they go off: how far the runner is from the middle of the blast,
+## less the part of the radius it would be hurt in, so that the same margin works for both.
+func _clearance(ai_pos: Vector3, factor: float, target_z: float, balls: Array, horizon: float,
+		blasts: Array = []) -> float:
 	var best := INF
 	var rx := ai_pos.x
 	var rz := ai_pos.z
@@ -227,6 +239,13 @@ func _clearance(ai_pos: Vector3, factor: float, target_z: float, balls: Array, h
 			var len2 := d.length_squared()
 			var s := 0.0 if len2 < 0.000001 else clampf(-a.dot(d) / len2, 0.0, 1.0)
 			best = minf(best, (a + d * s).length())
+		for blast: Dictionary in blasts:
+			var when: float = blast.t
+			if when >= t0 and when < t1:
+				var f := (when - t0) / STEP_TIME
+				var here := Vector2(lerpf(rx, rx1, f), lerpf(rz, rz1, f))
+				var spot := Vector2(blast.pos.x, blast.pos.z)
+				best = minf(best, here.distance_to(spot) - (float(blast.radius) - HIT_DISTANCE))
 		rx = rx1
 		rz = rz1
 	return best
