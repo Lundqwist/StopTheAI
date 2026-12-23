@@ -40,6 +40,7 @@ var _next_level := -1
 @onready var hud: Hud = $Hud
 @onready var pause_menu: PauseMenu = $PauseMenu
 @onready var run_end: RunEnd = $RunEnd
+@onready var cam: GameCamera = $Camera
 
 
 func _ready() -> void:
@@ -73,6 +74,8 @@ func _enter_build() -> void:
 	building = true
 	placer.locked = false
 	runner.hold = true
+	cam.ui_blocked = false
+	cam.enter_top()
 	hud.show_build(true, "Level %d: %s" % [level_index + 1, track.level_name])
 
 
@@ -83,6 +86,11 @@ func start_run() -> void:
 	runner.hold = false
 	hud.show_build(false)
 	runner.reset()
+	if not skip_build_phase:
+		# Fly behind the start pad and look down the track; from here the player steers.
+		var start := track.point_at(AIRunner.START_S)
+		var along := track.tangent_at(AIRunner.START_S)
+		cam.enter_free(start - along * 6.0 + Vector3(0.0, 5.0, 0.0), start + along * 5.0)
 
 
 ## How many cannons the player may place now: the start number plus one for every time the AI got across.
@@ -114,8 +122,8 @@ func _process(delta: float) -> void:
 	$Camera.v_offset = randf_range(-1.0, 1.0) * amount
 
 
-## Top-down view: the camera looks straight down, +X is right and -Z is up on the screen. It is centred
-## on the track and zoomed so that the track and the cannon strips beside it fit in the window.
+## Top-down view for the build phase: the camera looks straight down, +X is right and -Z is up on the screen. It is
+## centred on the track and high enough that the track and the cannon strips beside it fit in the window.
 func _frame_camera() -> void:
 	if track == null:
 		return
@@ -124,9 +132,7 @@ func _frame_camera() -> void:
 		area = area.merge(track_view.zone_bounds.grow(0.5))
 	var window := get_viewport().get_visible_rect().size
 	var aspect := maxf(window.x, 1.0) / maxf(window.y, 1.0)
-	var centre := area.get_center()
-	$Camera.global_transform = Transform3D(Basis(Vector3.RIGHT, -PI / 2.0), Vector3(centre.x, 14, centre.y))
-	$Camera.size = maxf(area.size.y + 2.0, area.size.x / aspect)
+	cam.frame_top(area, aspect)
 
 
 ## Shakes the camera. `amount` is 0 to 1 and fades out in a moment.
@@ -153,6 +159,8 @@ func _unhandled_input(event: InputEvent) -> void:
 func toggle_pause() -> void:
 	get_tree().paused = not get_tree().paused
 	pause_menu.visible = get_tree().paused
+	cam.ui_blocked = get_tree().paused or run_end.visible
+	cam.apply_mouse()
 
 
 func _go_to_menu() -> void:
@@ -210,6 +218,8 @@ func _end_round(message: String) -> void:
 func _ask_to_continue() -> bool:
 	run_end.show_question(score.score, score.round)
 	get_tree().paused = true
+	cam.ui_blocked = true
+	cam.apply_mouse()
 	var more: bool = await run_end.answered
 	if more:
 		run_end.visible = false
