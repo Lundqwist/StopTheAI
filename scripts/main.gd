@@ -14,9 +14,13 @@ var round_pause := 2.0
 var save_path := "user://save.cfg"
 var score: ScoreKeeper
 
+## The track of the level being played.
+var track: TrackDef
+
 var _trauma := 0.0
 
 @onready var runner: AIRunner = $AIRunner
+@onready var track_view: TrackView = $TrackView
 @onready var placer: CannonPlacer = $CannonPlacer
 @onready var hud: Hud = $Hud
 @onready var pause_menu: PauseMenu = $PauseMenu
@@ -24,8 +28,11 @@ var _trauma := 0.0
 
 
 func _ready() -> void:
-	# Top-down view: the camera looks straight down, +X is right and -Z is up on the screen.
-	$Camera.global_transform = Transform3D(Basis(Vector3.RIGHT, -PI / 2.0), Vector3(0, 14, 0))
+	track = Levels.track(0)
+	track_view.build(track)
+	placer.track = track
+	get_viewport().size_changed.connect(_frame_camera)
+	_frame_camera()
 	$Sun.rotation_degrees = Vector3(-70, 0, 0)
 	score = ScoreKeeper.new(save_path)
 	score.load_saved()
@@ -45,6 +52,17 @@ func _process(delta: float) -> void:
 	var amount := _trauma * _trauma * 0.5
 	$Camera.h_offset = randf_range(-1.0, 1.0) * amount
 	$Camera.v_offset = randf_range(-1.0, 1.0) * amount
+
+
+## Top-down view: the camera looks straight down, +X is right and -Z is up on the screen. It is centred
+## on the track and zoomed so that the track and the cannon strips beside it fit in the window.
+func _frame_camera() -> void:
+	var area := track.bounds().grow_individual(0.5, PlacementRules.ZONE_FAR, 0.5, PlacementRules.ZONE_FAR)
+	var window := get_viewport().get_visible_rect().size
+	var aspect := maxf(window.x, 1.0) / maxf(window.y, 1.0)
+	var centre := area.get_center()
+	$Camera.global_transform = Transform3D(Basis(Vector3.RIGHT, -PI / 2.0), Vector3(centre.x, 14, centre.y))
+	$Camera.size = maxf(area.size.y + 2.0, area.size.x / aspect)
 
 
 ## Shakes the camera. `amount` is 0 to 1 and fades out in a moment.
@@ -122,4 +140,4 @@ func _ask_to_continue() -> bool:
 
 
 func _refresh_hud() -> void:
-	hud.show_state(score, runner.brain.skill(), placer.positions().size(), PlacementRules.MAX_CANNONS)
+	hud.show_state(score, runner.brain.skill(), placer.positions().size(), placer.max_cannons)
