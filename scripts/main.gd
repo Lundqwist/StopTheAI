@@ -17,8 +17,14 @@ var score: ScoreKeeper
 ## The level being played (0 is the first) and its track.
 var level_index := 0
 var track: TrackDef
+## Cannons earned in this run: one for every time the AI got across.
+var extra_cannons := 0
+## Seconds the AI waits on the pad after a level change, for the player to place cannons.
+var level_wait := 6.0
 
 var _trauma := 0.0
+## The level to go to after the round in progress, or -1.
+var _next_level := -1
 
 @onready var runner: AIRunner = $AIRunner
 @onready var track_view: TrackView = $TrackView
@@ -44,12 +50,18 @@ func _ready() -> void:
 	load_level(0)
 
 
+## How many cannons the player may place now: the start number plus one for every time the AI got across.
+func max_cannons() -> int:
+	return PlacementRules.MAX_CANNONS + extra_cannons
+
+
 ## Switches to a level: builds its track, clears the cannons, puts the AI at the start and frames the camera.
 func load_level(index: int) -> void:
 	level_index = clampi(index, 0, Levels.count() - 1)
 	track = Levels.track(level_index)
 	track_view.build(track)
 	placer.track = track
+	placer.max_cannons = max_cannons()
 	placer.clear_all()
 	runner.set_track(track, level_index)
 	_frame_camera()
@@ -103,7 +115,11 @@ func _on_crossed() -> void:
 	score.add_ai_crossed()
 	Sfx.play(self, "cross")
 	runner.brain.end_round(true)
-	_end_round("The AI crossed!  %d" % ScoreKeeper.CROSSED_POINTS)
+	# The player failed: one more cannon for the rest of the run, and the next level.
+	extra_cannons += 1
+	placer.max_cannons = max_cannons()
+	_next_level = (level_index + 1) % Levels.count()
+	_end_round("The AI crossed!  %d   Next: %s, and one more cannon" % [ScoreKeeper.CROSSED_POINTS, Levels.level_name(_next_level)])
 
 
 func _on_knocked_off() -> void:
@@ -126,6 +142,17 @@ func _end_round(message: String) -> void:
 	hud.hide_banner()
 	if score.batch_done() and not await _ask_to_continue():
 		return
+	if _next_level >= 0:
+		var next := _next_level
+		_next_level = -1
+		load_level(next)
+		hud.show_banner("Level %d: %s - place your cannons" % [next + 1, Levels.level_name(next)])
+		runner.hold = true
+		await get_tree().create_timer(level_wait).timeout
+		if not is_inside_tree():
+			return
+		runner.hold = false
+		hud.hide_banner()
 	runner.reset()
 	_refresh_hud()
 
@@ -154,3 +181,4 @@ func _ask_to_continue() -> bool:
 
 func _refresh_hud() -> void:
 	hud.show_state(score, runner.brain.skill(), placer.positions().size(), placer.max_cannons)
+	hud.show_level(level_index, track.level_name)
