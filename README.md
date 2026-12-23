@@ -38,6 +38,10 @@ Cannons do not fire in a steady rhythm: after each shot the wait is the cannon's
 
 The normal cannon knocks the AI off. The machine gun (from level 2) never pushes: each hit only slows the AI's walking, each hit takes 24% of its speed, hits add up to at most 70% and fade in about a second and a half, so a steady stream of fire slows it a lot. The AI does not try to dodge the gun's bullets. The mortar (from level 3) throws slow shells with an area knock-off.
 
+## The AI's skills
+
+The AI can roll. When even its best dodge would not save it from a hit that is under 0.3 s away, it rolls sideways toward the middle of the track for 0.4 s; nothing can hit it while it rolls (balls and mortar blasts pass harmlessly). A roll needs a cooldown: 4.5 s at difficulty 1, down to 2.5 s at difficulty 10, and it starts every round ready.
+
 ## Difficulty
 
 The main menu has a difficulty slider from 1 to 10 (kept for next time). The points for knocking the AI off (100) and the penalty for letting it across (-50) are multiplied by x1.0 at difficulty 1 up to x5.0 at difficulty 10 in equal steps, and the AI starts the run more careful (up to 90% of the way to its caps) and learns up to three times as much from every hit. It also has more ways to dodge (eleven sideways steps, a sprint speed). The highscore list shows ", difficulty N" after the rounds for scores above 1. The scale is in `scripts/logic/difficulty.gd`; the AI's part is `AIBrain.set_difficulty`.
