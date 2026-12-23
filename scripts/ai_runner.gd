@@ -8,6 +8,8 @@ signal knocked_off
 signal hit_received
 ## Emitted when the runner starts a roll.
 signal rolled
+## Emitted when the runner puts up a wall.
+signal walled
 
 const SPEED := 2.5
 ## Where on the track the runner starts and how far from the end it counts as across (level 1: x -9 and x 9).
@@ -25,6 +27,8 @@ const SLOW_FADE := 0.6
 ## A roll: how long it lasts, how fast it moves sideways. Nothing can hit the runner while it rolls.
 const ROLL_TIME := 0.4
 const ROLL_SPEED := 5.0
+## A wall goes this far from the runner, toward where the balls come from.
+const WALL_DISTANCE := 1.1
 ## While knocked back harder than this the runner cannot steer.
 const STUN_LIMIT := 0.5
 const LATERAL_SPEED := 3.0
@@ -46,6 +50,7 @@ var _slow := 0.0
 var _roll_left := 0.0
 var _roll_cd := 0.0
 var _roll_dir := 1.0
+var _wall_cd := 0.0
 var _model: Node3D
 var _progress := START_S
 var _anim: AnimationPlayer
@@ -89,6 +94,30 @@ func roll(dir: float) -> bool:
 	return true
 
 
+## Seconds until the next wall is possible.
+func wall_cooldown_left() -> float:
+	return _wall_cd
+
+
+## Puts up a wall toward `source` (x, z in the track's frame: which way the balls come from) if the cooldown
+## allows. Returns the wall, or null.
+func place_wall(source: Vector2) -> Wall:
+	if _done or _wall_cd > 0.0 or source == Vector2.ZERO or not is_inside_tree():
+		return null
+	var s := progress()
+	var dir := (track.tangent_at(s) * source.x + track.normal_at(s) * source.y)
+	dir.y = 0.0
+	dir = dir.normalized()
+	var wall := Wall.new()
+	get_parent().add_child(wall)
+	var spot := global_position + dir * WALL_DISTANCE
+	spot.y = Wall.HEIGHT * 0.5
+	wall.global_transform = Transform3D(Basis.looking_at(-dir, Vector3.UP), spot)
+	_wall_cd = brain.wall_cooldown
+	walled.emit()
+	return wall
+
+
 ## True while the runner stands on the blue start pad, where nothing can hit it.
 func is_safe() -> bool:
 	return progress() < SAFE_S_MAX
@@ -126,6 +155,9 @@ func reset() -> void:
 	_slow = 0.0
 	_roll_left = 0.0
 	_roll_cd = 0.0
+	_wall_cd = 0.0
+	for old in get_tree().get_nodes_in_group("walls") if is_inside_tree() else []:
+		old.queue_free()
 	_tumble()
 	_done = false
 	if _anim != null:
@@ -152,6 +184,7 @@ func _physics_process(delta: float) -> void:
 	_knock = _knock.move_toward(Vector3.ZERO, KNOCK_DECAY * _knock.length() * delta)
 	_slow = maxf(_slow - SLOW_FADE * delta, 0.0)
 	_roll_cd = maxf(_roll_cd - delta, 0.0)
+	_wall_cd = maxf(_wall_cd - delta, 0.0)
 	_roll_left = maxf(_roll_left - delta, 0.0)
 	var factor := 1.0
 	var lateral := 0.0
@@ -163,6 +196,8 @@ func _physics_process(delta: float) -> void:
 		lateral = clampf((d.y - here.z) * 6.0, -LATERAL_SPEED, LATERAL_SPEED)
 		if not is_rolling() and brain.wants_roll():
 			roll(brain.roll_side(here.z))
+		elif _wall_cd <= 0.0 and brain.wants_wall():
+			place_wall(brain.last_ball_dir)
 	if is_rolling():
 		var z_now := _local(global_position, s).z
 		var at_edge := z_now * _roll_dir >= maxf(track.half_width_at(s) - 0.5, 0.5) - 0.05
