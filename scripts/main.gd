@@ -17,6 +17,8 @@ var score: ScoreKeeper
 ## The level being played (0 is the first) and its track.
 var level_index := 0
 var track: TrackDef
+## The difficulty chosen in the menu (1 to 10); it was read when the game started.
+var difficulty := Difficulty.level
 ## The highest level reached in this run (0 is level 1); it unlocks the special cannons and never goes down.
 var reached_level := 0
 ## Cannons earned in this run: one for every time the AI got across.
@@ -43,6 +45,8 @@ func _ready() -> void:
 	$Sun.rotation_degrees = Vector3(-70, 0, 0)
 	score = ScoreKeeper.new(save_path)
 	score.load_saved()
+	score.difficulty = difficulty
+	runner.brain.set_difficulty(difficulty)
 	runner.crossed.connect(_on_crossed)
 	runner.knocked_off.connect(_on_knocked_off)
 	placer.cannons_changed.connect(_refresh_hud)
@@ -162,7 +166,7 @@ func _on_crossed() -> void:
 	extra_cannons += 1
 	placer.max_cannons = max_cannons()
 	_next_level = (level_index + 1) % Levels.count()
-	_end_round("The AI crossed!  %d   Next: %s, and one more cannon" % [ScoreKeeper.CROSSED_POINTS, Levels.level_name(_next_level)])
+	_end_round("The AI crossed!  %d   Next: %s, and one more cannon" % [score.crossed_points(), Levels.level_name(_next_level)])
 
 
 func _on_knocked_off() -> void:
@@ -171,7 +175,7 @@ func _on_knocked_off() -> void:
 	Effects.burst(self, runner.global_position + Vector3(0, 0.5, 0), Color(0.6, 0.85, 1.0), 30, 5.0)
 	shake(0.8)
 	runner.brain.end_round(false)
-	_end_round("Knocked off!  +%d" % ScoreKeeper.KNOCKOFF_POINTS)
+	_end_round("Knocked off!  +%d" % score.knockoff_points())
 
 
 func _end_round(message: String) -> void:
@@ -215,7 +219,7 @@ func _ask_to_continue() -> bool:
 	run_end.show_result(final_score, final_rounds, "Saving your score..." if Lounge.is_logged_in()
 			else LoungeApi.submit_message(LoungeApi.NOT_LOGGED_IN))
 	if Lounge.is_logged_in():
-		var error: String = await Lounge.submit_score(final_score, final_rounds)
+		var error: String = await Lounge.submit_score(final_score, final_rounds, difficulty)
 		if is_inside_tree():
 			run_end.set_note(LoungeApi.submit_message(error))
 	return false

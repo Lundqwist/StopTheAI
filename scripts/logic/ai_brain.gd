@@ -52,6 +52,12 @@ var span_max := X_MAX
 ## How far from the middle line it may go; the runner sets it from the track width.
 var edge_z := EDGE_Z
 
+## What it relaxes back to after dodges; higher difficulty raises this (see set_difficulty).
+var margin_floor := MARGIN_START
+var reaction_floor := REACTION_START
+## How much more a hit teaches than normal.
+var learn_rate := 1.0
+
 var dodge_margin := MARGIN_START
 var reaction_time := REACTION_START
 var danger := PackedFloat32Array()
@@ -71,6 +77,17 @@ func _init(seed_value: int = 0) -> void:
 	_rng.seed = seed_value
 	danger.resize(BIN_COUNT)
 	danger.fill(0.0)
+
+
+## Turns its starting skill up for a difficulty (1 to 10): up to half way to the caps for margin and reaction
+## time, and hits teach up to twice as much. Difficulty 1 is the plain start.
+func set_difficulty(level: int) -> void:
+	var boost := Difficulty.boost(level)
+	margin_floor = MARGIN_START + 0.5 * boost * (MARGIN_CAP - MARGIN_START)
+	reaction_floor = REACTION_START + 0.5 * boost * (REACTION_CAP - REACTION_START)
+	learn_rate = 1.0 + boost
+	dodge_margin = margin_floor
+	reaction_time = reaction_floor
 
 
 ## Moves to another level: the danger map is kept per level, what it learned about margin and reaction time
@@ -159,15 +176,15 @@ func record_shot(ball_vel: Vector3, ball_pos: Vector3, ai_pos: Vector3, _ai_vel:
 func record_hit(ai_pos: Vector3, ball_id: int = -1, weight := 1.0) -> void:
 	hits += 1
 	danger[_bin(ai_pos.x)] += weight
-	dodge_margin = minf(dodge_margin + MARGIN_STEP * weight, MARGIN_CAP)
-	reaction_time = minf(reaction_time + REACTION_STEP * weight, REACTION_CAP)
+	dodge_margin = minf(dodge_margin + MARGIN_STEP * weight * learn_rate, MARGIN_CAP)
+	reaction_time = minf(reaction_time + REACTION_STEP * weight * learn_rate, REACTION_CAP)
 	_threats.erase(ball_id)
 
 
 func record_dodge() -> void:
 	dodges += 1
-	dodge_margin = maxf(dodge_margin * DODGE_RELAX, MARGIN_START)
-	reaction_time = maxf(reaction_time * DODGE_RELAX, REACTION_START)
+	dodge_margin = maxf(dodge_margin * DODGE_RELAX, margin_floor)
+	reaction_time = maxf(reaction_time * DODGE_RELAX, reaction_floor)
 
 
 ## Called when a round is over.
