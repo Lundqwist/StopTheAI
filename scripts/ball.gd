@@ -30,7 +30,7 @@ func _on_body_entered(body: Node) -> void:
 		return
 	_spent = true
 	var runner := body as AIRunner
-	if runner.is_safe():
+	if runner.is_safe() or runner.is_rolling():
 		queue_free()
 		return
 	runner.hit(linear_velocity * KNOCK_FACTOR * knock_scale, get_instance_id(), hit_weight, slow)

@@ -6,6 +6,8 @@ signal crossed
 signal knocked_off
 ## Emitted when a ball hits the runner.
 signal hit_received
+## Emitted when the runner starts a roll.
+signal rolled
 
 const SPEED := 2.5
 ## Where on the track the runner starts and how far from the end it counts as across (level 1: x -9 and x 9).
@@ -20,6 +22,9 @@ const KNOCK_DECAY := 3.0
 ## Slowing hits (the machine gun) add up to at most this much of the walking speed, and fade this much per second.
 const SLOW_MAX := 0.7
 const SLOW_FADE := 0.6
+## A roll: how long it lasts, how fast it moves sideways. Nothing can hit the runner while it rolls.
+const ROLL_TIME := 0.4
+const ROLL_SPEED := 5.0
 ## While knocked back harder than this the runner cannot steer.
 const STUN_LIMIT := 0.5
 const LATERAL_SPEED := 3.0
@@ -38,6 +43,10 @@ var brain := AIBrain.new(randi())
 var _done := false
 var _knock := Vector3.ZERO
 var _slow := 0.0
+var _roll_left := 0.0
+var _roll_cd := 0.0
+var _roll_dir := 1.0
+var _model: Node3D
 var _progress := START_S
 var _anim: AnimationPlayer
 
@@ -45,6 +54,7 @@ var _anim: AnimationPlayer
 func _ready() -> void:
 	add_to_group("ai_runner")
 	_anim = find_child("AnimationPlayer", true, false) as AnimationPlayer
+	_model = get_node_or_null("Model") as Node3D
 	if _anim != null and not _anim.get_animation_list().is_empty():
 		var anim_name := _anim.get_animation_list()[0]
 		_anim.get_animation(anim_name).loop_mode = Animation.LOOP_LINEAR
@@ -54,6 +64,29 @@ func _ready() -> void:
 ## True while the runner is still crossing (not knocked off and not across).
 func is_active() -> bool:
 	return not _done
+
+
+## True during a roll: nothing can hit the runner.
+func is_rolling() -> bool:
+	return _roll_left > 0.0
+
+
+## Seconds until the next roll is possible.
+func roll_cooldown_left() -> float:
+	return _roll_cd
+
+
+## Starts a roll sideways (`dir` -1 or 1 in the track's z) if the cooldown allows. Returns whether it started.
+func roll(dir: float) -> bool:
+	if _done or is_rolling() or _roll_cd > 0.0:
+		return false
+	_roll_left = ROLL_TIME
+	_roll_cd = brain.roll_cooldown
+	_roll_dir = signf(dir) if dir != 0.0 else 1.0
+	if is_inside_tree():
+		Effects.burst(get_parent(), global_position - Vector3(0, 0.6, 0), Color(0.8, 0.75, 0.6), 10, 2.0)
+	rolled.emit()
+	return true
 
 
 ## True while the runner stands on the blue start pad, where nothing can hit it.
@@ -91,6 +124,9 @@ func reset() -> void:
 	place_at_progress(START_S)
 	_knock = Vector3.ZERO
 	_slow = 0.0
+	_roll_left = 0.0
+	_roll_cd = 0.0
+	_tumble()
 	_done = false
 	if _anim != null:
 		_anim.play()
@@ -99,7 +135,7 @@ func reset() -> void:
 ## Called by a ball. `impulse` is a velocity that fades over time.
 ## `slow` takes that much of the walking speed away; hits add up (to SLOW_MAX) and fade.
 func hit(impulse: Vector3, ball_id: int = -1, weight := 1.0, slow := 0.0) -> void:
-	if _done or is_safe():
+	if _done or is_safe() or is_rolling():
 		return
 	brain.record_hit(_local(global_position, progress()), ball_id, weight)
 	hit_received.emit()
@@ -115,6 +151,8 @@ func _physics_process(delta: float) -> void:
 	var side := track.normal_at(s)
 	_knock = _knock.move_toward(Vector3.ZERO, KNOCK_DECAY * _knock.length() * delta)
 	_slow = maxf(_slow - SLOW_FADE * delta, 0.0)
+	_roll_cd = maxf(_roll_cd - delta, 0.0)
+	_roll_left = maxf(_roll_left - delta, 0.0)
 	var factor := 1.0
 	var lateral := 0.0
 	if brain_enabled and _knock.length() < STUN_LIMIT:
@@ -123,6 +161,14 @@ func _physics_process(delta: float) -> void:
 		var d := brain.decide(here, _visible_balls(s))
 		factor = d.x
 		lateral = clampf((d.y - here.z) * 6.0, -LATERAL_SPEED, LATERAL_SPEED)
+		if not is_rolling() and brain.wants_roll():
+			roll(brain.roll_side(here.z))
+	if is_rolling():
+		var z_now := _local(global_position, s).z
+		var at_edge := z_now * _roll_dir >= maxf(track.half_width_at(s) - 0.5, 0.5) - 0.05
+		factor = 1.0
+		lateral = 0.0 if at_edge else _roll_dir * ROLL_SPEED
+	_tumble()
 	factor *= 1.0 - _slow
 	if _anim != null:
 		_anim.speed_scale = factor
@@ -137,6 +183,12 @@ func _physics_process(delta: float) -> void:
 	elif progress() >= track.length() - FINISH_GAP:
 		_finish()
 		crossed.emit()
+
+
+## Turns the model over during a roll and back upright after it.
+func _tumble() -> void:
+	if _model != null:
+		_model.rotation.x = TAU * _roll_dir * (1.0 - _roll_left / ROLL_TIME) if is_rolling() else 0.0
 
 
 func _finish() -> void:

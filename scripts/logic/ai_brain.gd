@@ -42,6 +42,11 @@ const HIT_Y_MIN := -0.1
 const HIT_Y_MAX := 1.8
 ## How close the middle of a ball must come to the middle of the runner to touch it (0.3 body + 0.15 ball).
 const HIT_DISTANCE := 0.45
+## The roll: it tries it when a hit is under this many seconds away and no normal move avoids it.
+const ROLL_TRIGGER_TIME := 0.3
+## Seconds between rolls at difficulty 1, and at difficulty 10.
+const ROLL_COOLDOWN_EASY := 4.5
+const ROLL_COOLDOWN_HARD := 2.5
 
 var run_speed := 2.5
 var gravity_y := -9.8 * 0.3
@@ -57,6 +62,11 @@ var margin_floor := MARGIN_START
 var reaction_floor := REACTION_START
 ## How much more a hit teaches than normal.
 var learn_rate := 1.0
+## Seconds the runner must wait between rolls.
+var roll_cooldown := ROLL_COOLDOWN_EASY
+## From the last `decide`: the clearance of the best move it found and when the nearest threat arrives.
+var last_clearance := INF
+var last_threat_time := INF
 
 var dodge_margin := MARGIN_START
 var reaction_time := REACTION_START
@@ -86,6 +96,7 @@ func set_difficulty(level: int) -> void:
 	margin_floor = MARGIN_START + 0.9 * boost * (MARGIN_CAP - MARGIN_START)
 	reaction_floor = REACTION_START + 0.9 * boost * (REACTION_CAP - REACTION_START)
 	learn_rate = 1.0 + 2.0 * boost
+	roll_cooldown = lerpf(ROLL_COOLDOWN_EASY, ROLL_COOLDOWN_HARD, boost)
 	dodge_margin = margin_floor
 	reaction_time = reaction_floor
 
@@ -110,6 +121,8 @@ func use_level(id: int, length: float) -> void:
 ## {id, blast: true, pos: where it lands, vel: zero, t: seconds until it lands, radius: how far the blast reaches}.
 ## Returns Vector2(speed factor, target z).
 func decide(ai_pos: Vector3, balls: Array) -> Vector2:
+	last_clearance = INF
+	last_threat_time = INF
 	var present := {}
 	var threats := []
 	var live := []
@@ -148,6 +161,12 @@ func decide(ai_pos: Vector3, balls: Array) -> Vector2:
 
 	for th: Dictionary in threats:
 		_threats[th.get("id", -1)] = true
+		if th.get("blast", false):
+			last_threat_time = minf(last_threat_time, float(th.t))
+		else:
+			var when = _impact(th.pos, th.vel, ai_pos)
+			if when != null:
+				last_threat_time = minf(last_threat_time, float(when.t))
 	# Try every move against every ball in flight and keep the one that stays furthest from all of them.
 	var best := Vector2(base, ai_pos.z)
 	var best_score := -INF
@@ -160,7 +179,20 @@ func decide(ai_pos: Vector3, balls: Array) -> Vector2:
 			if score > best_score:
 				best_score = score
 				best = Vector2(f, zt)
+				last_clearance = clear
 	return best
+
+
+## True when the last `decide` found no move that avoids a hit that is about to land: time to roll.
+func wants_roll() -> bool:
+	return last_threat_time <= ROLL_TRIGGER_TIME and last_clearance < HIT_DISTANCE
+
+
+## Which way to roll (-1 or 1 in z): toward the middle of the track.
+func roll_side(z: float) -> float:
+	if absf(z) > 0.3:
+		return -signf(z)
+	return 1.0 if _rng.randf() < 0.5 else -1.0
 
 
 ## A ball was fired. Learns how far ahead of the runner shots land.
