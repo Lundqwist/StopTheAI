@@ -17,7 +17,7 @@ func run(t) -> void:
 	var start_x := runner.global_position.x
 
 	# The AI reaches the end: -50.
-	runner.global_position.x = AIRunner.FINISH_X - 0.05
+	runner.place_at_progress(runner.track.length() - AIRunner.FINISH_GAP - 0.05)
 	for i in 5:
 		await t.physics_frame
 	t.check(main.score.score == -50 and main.score.round == 1, "crossing is scored")

@@ -1,6 +1,6 @@
 class_name AIRunner
 extends CharacterBody3D
-## The AI that crosses the platform from -X to +X.
+## The AI that walks along the track of the level, from its start to its end.
 
 signal crossed
 signal knocked_off
@@ -8,9 +8,11 @@ signal knocked_off
 signal hit_received
 
 const SPEED := 2.5
-const FINISH_X := 9.0
-## The blue start pad covers x from -9.9 to -8.1. The runner cannot be hit while it stands on it.
-const SAFE_X_MAX := -8.1
+## Where on the track the runner starts and how far from the end it counts as across (level 1: x -9 and x 9).
+const START_S := 1.0
+const FINISH_GAP := 1.0
+## The blue start pad ends here (progress 1.9, level 1: x -8.1). The runner cannot be hit while it stands on it.
+const SAFE_S_MAX := 1.9
 const GRAVITY := 20.0
 const FALL_LIMIT_Y := -3.0
 ## How fast knockback fades, per second.
@@ -18,18 +20,23 @@ const KNOCK_DECAY := 3.0
 ## While knocked back harder than this the runner cannot steer.
 const STUN_LIMIT := 0.5
 const LATERAL_SPEED := 3.0
+## Height of the runner's centre above the platform.
+const STAND_HEIGHT := 0.85
+## The runner turns to face along the track at this rate.
+const TURN_RATE := 10.0
 
+## The track the runner walks.
+var track: TrackDef = Levels.track(0)
 ## Set to false to make the runner walk straight (used by tests that are not about the AI).
 var brain_enabled := true
 var brain := AIBrain.new(randi())
 var _done := false
 var _knock := Vector3.ZERO
-var _start: Transform3D
+var _progress := START_S
 var _anim: AnimationPlayer
 
 
 func _ready() -> void:
-	_start = global_transform
 	add_to_group("ai_runner")
 	_anim = find_child("AnimationPlayer", true, false) as AnimationPlayer
 	if _anim != null and not _anim.get_animation_list().is_empty():
@@ -45,13 +52,37 @@ func is_active() -> bool:
 
 ## True while the runner stands on the blue start pad, where nothing can hit it.
 func is_safe() -> bool:
-	return global_position.x < SAFE_X_MAX
+	return progress() < SAFE_S_MAX
+
+
+## How far along the track the runner is, in metres.
+func progress() -> float:
+	var flat := Vector3(global_position.x, 0.0, global_position.z)
+	var found := track.project(flat, _progress)
+	# A runner moved far from where it was (a test or a restart) is looked up on the whole track.
+	if track.point_at(found.x).distance_to(flat) > track.half_width_at(found.x) + 1.0:
+		found = track.project(flat)
+	_progress = found.x
+	return _progress
+
+
+## Changes to another level's track and puts the runner at its start. `level_id` keeps the AI's danger map apart.
+func set_track(new_track: TrackDef, level_id := 0) -> void:
+	track = new_track
+	brain.use_level(level_id, track.length())
+	reset()
+
+
+## Puts the runner at progress `s` on the track, facing along it.
+func place_at_progress(s: float) -> void:
+	_progress = clampf(s, 0.0, track.length())
+	global_transform = Transform3D(_facing(_progress), track.point_at(_progress) + Vector3(0, STAND_HEIGHT, 0))
+	velocity = Vector3.ZERO
 
 
 ## Puts the runner back at the start for a new round.
 func reset() -> void:
-	global_transform = _start
-	velocity = Vector3.ZERO
+	place_at_progress(START_S)
 	_knock = Vector3.ZERO
 	_done = false
 	if _anim != null:
@@ -62,7 +93,7 @@ func reset() -> void:
 func hit(impulse: Vector3, ball_id: int = -1) -> void:
 	if _done or is_safe():
 		return
-	brain.record_hit(global_position, ball_id)
+	brain.record_hit(_local(global_position, progress()), ball_id)
 	hit_received.emit()
 	_knock += Vector3(impulse.x, 0.0, impulse.z)
 
@@ -70,23 +101,29 @@ func hit(impulse: Vector3, ball_id: int = -1) -> void:
 func _physics_process(delta: float) -> void:
 	if _done:
 		return
+	var s := progress()
+	var along := track.tangent_at(s)
+	var side := track.normal_at(s)
 	_knock = _knock.move_toward(Vector3.ZERO, KNOCK_DECAY * _knock.length() * delta)
 	var factor := 1.0
 	var lateral := 0.0
 	if brain_enabled and _knock.length() < STUN_LIMIT:
-		var d := brain.decide(global_position, _visible_balls())
+		brain.edge_z = maxf(track.half_width_at(s) - 0.5, 0.5)
+		var here := _local(global_position, s)
+		var d := brain.decide(here, _visible_balls(s))
 		factor = d.x
-		lateral = clampf((d.y - global_position.z) * 6.0, -LATERAL_SPEED, LATERAL_SPEED)
+		lateral = clampf((d.y - here.z) * 6.0, -LATERAL_SPEED, LATERAL_SPEED)
 	if _anim != null:
 		_anim.speed_scale = factor
-	velocity.x = SPEED * factor + _knock.x
-	velocity.z = lateral + _knock.z
-	velocity.y -= GRAVITY * delta
+	var fall := velocity.y - GRAVITY * delta
+	velocity = along * SPEED * factor + side * lateral + Vector3(_knock.x, 0.0, _knock.z)
+	velocity.y = fall
+	rotation.y = lerp_angle(rotation.y, atan2(-along.z, along.x), minf(1.0, TURN_RATE * delta))
 	move_and_slide()
 	if global_position.y < FALL_LIMIT_Y:
 		_finish()
 		knocked_off.emit()
-	elif global_position.x >= FINISH_X:
+	elif progress() >= track.length() - FINISH_GAP:
 		_finish()
 		crossed.emit()
 
@@ -98,8 +135,22 @@ func _finish() -> void:
 	velocity = Vector3.ZERO
 
 
-func _visible_balls() -> Array:
+## A world position in the track's frame at progress `s`, with x centred on the middle of the track so that
+## level 1 gives the same numbers as the world did before levels.
+func _local(world: Vector3, s: float) -> Vector3:
+	var p := track.local_point(world, s)
+	p.x -= track.length() * 0.5
+	return p
+
+
+func _facing(s: float) -> Basis:
+	var t := track.tangent_at(s)
+	return Basis(Vector3.UP, atan2(-t.z, t.x))
+
+
+func _visible_balls(s: float) -> Array:
 	var list := []
 	for b: Ball in get_tree().get_nodes_in_group("balls"):
-		list.append({"id": b.get_instance_id(), "pos": b.global_position, "vel": b.linear_velocity})
+		var pos := _local(b.global_position, s)
+		list.append({"id": b.get_instance_id(), "pos": pos, "vel": track.local_dir(b.linear_velocity, s)})
 	return list

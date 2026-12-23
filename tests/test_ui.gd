@@ -29,7 +29,7 @@ func run(t) -> void:
 	t.check(hud.get_node("%Cannons").text == "Cannons 0 / 4", "HUD counts a removed cannon")
 
 	# Round result banner and score.
-	runner.global_position.x = AIRunner.FINISH_X - 0.05
+	runner.place_at_progress(runner.track.length() - AIRunner.FINISH_GAP - 0.05)
 	for i in 5:
 		await t.physics_frame
 	t.check(hud.get_node("%Banner").visible and "-50" in hud.get_node("%Banner").text, "banner shows the crossing")

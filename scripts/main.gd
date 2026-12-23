@@ -14,7 +14,8 @@ var round_pause := 2.0
 var save_path := "user://save.cfg"
 var score: ScoreKeeper
 
-## The track of the level being played.
+## The level being played (0 is the first) and its track.
+var level_index := 0
 var track: TrackDef
 
 var _trauma := 0.0
@@ -28,11 +29,7 @@ var _trauma := 0.0
 
 
 func _ready() -> void:
-	track = Levels.track(0)
-	track_view.build(track)
-	placer.track = track
 	get_viewport().size_changed.connect(_frame_camera)
-	_frame_camera()
 	$Sun.rotation_degrees = Vector3(-70, 0, 0)
 	score = ScoreKeeper.new(save_path)
 	score.load_saved()
@@ -44,6 +41,18 @@ func _ready() -> void:
 	pause_menu.resume_requested.connect(toggle_pause)
 	pause_menu.main_menu_requested.connect(_go_to_menu)
 	pause_menu.quit_requested.connect(func(): get_tree().quit())
+	load_level(0)
+
+
+## Switches to a level: builds its track, clears the cannons, puts the AI at the start and frames the camera.
+func load_level(index: int) -> void:
+	level_index = clampi(index, 0, Levels.count() - 1)
+	track = Levels.track(level_index)
+	track_view.build(track)
+	placer.track = track
+	placer.clear_all()
+	runner.set_track(track, level_index)
+	_frame_camera()
 	_refresh_hud()
 
 
@@ -57,7 +66,11 @@ func _process(delta: float) -> void:
 ## Top-down view: the camera looks straight down, +X is right and -Z is up on the screen. It is centred
 ## on the track and zoomed so that the track and the cannon strips beside it fit in the window.
 func _frame_camera() -> void:
+	if track == null:
+		return
 	var area := track.bounds().grow_individual(0.5, PlacementRules.ZONE_FAR, 0.5, PlacementRules.ZONE_FAR)
+	if track_view.zone_bounds.has_area():
+		area = area.merge(track_view.zone_bounds.grow(0.5))
 	var window := get_viewport().get_visible_rect().size
 	var aspect := maxf(window.x, 1.0) / maxf(window.y, 1.0)
 	var centre := area.get_center()
