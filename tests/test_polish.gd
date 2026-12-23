@@ -1,5 +1,5 @@
 extends RefCounted
-## Sounds, particle bursts, camera shake and the export preset.
+## Sounds, particle bursts, the camera staying still and the export preset.
 
 
 func run(t) -> void:
@@ -36,19 +36,14 @@ func run(t) -> void:
 	main.skip_build_phase = true
 	t.root.add_child(main)
 	await t.physics_frame
-	main.shake(1.0)
-	await t.process_frame
-	await t.process_frame
 	var cam: Camera3D = main.get_node("Camera")
-	t.check(absf(cam.h_offset) > 0.0 or absf(cam.v_offset) > 0.0, "shake moves the camera")
 	var runner: AIRunner = main.get_node("AIRunner")
 	runner.brain_enabled = false
 	runner.hit(Vector3(0, 0, -5))
-	t.check(main._trauma > 0.0, "a hit shakes the camera")
-	# The shake fades out and the camera returns to the middle.
-	for i in 150:
+	for i in 5:
 		await t.process_frame
-	t.check(cam.h_offset == 0.0 and cam.v_offset == 0.0, "camera is steady again after the shake")
+	t.check(cam.h_offset == 0.0 and cam.v_offset == 0.0, "a hit does not shake the camera")
+	t.check(not main.has_method("shake"), "the game has no screen shake")
 
 	# Firing a cannon and a hit spawn effects.
 	var cannon: Cannon = load("res://scenes/cannon.tscn").instantiate()

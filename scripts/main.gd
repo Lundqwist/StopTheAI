@@ -33,7 +33,6 @@ var building := false
 ## The buildings and machines round the platform.
 var scenery: Scenery
 
-var _trauma := 0.0
 ## The level to go to after the round in progress, or -1.
 var _next_level := -1
 
@@ -59,7 +58,6 @@ func _ready() -> void:
 	runner.crossed.connect(_on_crossed)
 	runner.knocked_off.connect(_on_knocked_off)
 	placer.cannons_changed.connect(_refresh_hud)
-	runner.hit_received.connect(shake.bind(0.5))
 	run_end.menu_requested.connect(_go_to_menu)
 	pause_menu.resume_requested.connect(toggle_pause)
 	pause_menu.main_menu_requested.connect(_go_to_menu)
@@ -122,13 +120,6 @@ func load_level(index: int) -> void:
 	_refresh_hud()
 
 
-func _process(delta: float) -> void:
-	_trauma = maxf(_trauma - 1.5 * delta, 0.0)
-	var amount := _trauma * _trauma * 0.5
-	$Camera.h_offset = randf_range(-1.0, 1.0) * amount
-	$Camera.v_offset = randf_range(-1.0, 1.0) * amount
-
-
 ## Top-down view for the build phase: the camera looks straight down, +X is right and -Z is up on the screen. It is
 ## centred on the track and high enough that the track and the cannon strips beside it fit in the window.
 func _frame_camera() -> void:
@@ -140,11 +131,6 @@ func _frame_camera() -> void:
 	var window := get_viewport().get_visible_rect().size
 	var aspect := maxf(window.x, 1.0) / maxf(window.y, 1.0)
 	cam.frame_top(area, aspect)
-
-
-## Shakes the camera. `amount` is 0 to 1 and fades out in a moment.
-func shake(amount: float) -> void:
-	_trauma = minf(_trauma + amount, 1.0)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -190,7 +176,6 @@ func _on_knocked_off() -> void:
 	score.add_knockoff()
 	Sfx.play(self, "fall")
 	Effects.explosion(self, runner.global_position + Vector3(0, 0.5, 0), Color(0.6, 0.85, 1.0), 1.0)
-	shake(0.8)
 	runner.brain.end_round(false)
 	_end_round("Knocked off!  +%d" % score.knockoff_points())
 

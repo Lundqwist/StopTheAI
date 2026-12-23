@@ -23,11 +23,13 @@ const RIVET := Color(0.9, 0.7, 0.3)
 const RIVET_EVERY := 0.6
 const START_PAD := Color(0.2, 0.45, 0.85)
 const FINISH_PAD := Color(0.2, 0.75, 0.35)
-const ZONE := Color(0.2, 0.35, 0.25)
 const BARRIER := Color(0.36, 0.33, 0.31)
 
 ## The area the cannon strips cover (x and z of the world).
 var zone_bounds := Rect2()
+## The grass, flowers and boulders of the cannon areas, and the pipes that hold everything up.
+var decor: ZoneDecor
+var supports: Supports
 
 var _track: TrackDef
 
@@ -56,7 +58,6 @@ func build(track: TrackDef) -> void:
 	var seams := _Mesh.new(SEAM)
 	var start := _Mesh.new(START_PAD)
 	var finish := _Mesh.new(FINISH_PAD)
-	var zones := _Mesh.new(ZONE)
 	var solid := PackedVector3Array()
 
 	for i in count - 1:
@@ -88,7 +89,7 @@ func build(track: TrackDef) -> void:
 	var last_r := centre[last] - normal[last] * half[last]
 	solid.append_array(_Mesh.quad_tris(last_l, last_r, last_r + end_down, last_l + end_down, track.tangent_at(track.length())))
 
-	_zone_cells(zones, track)
+	var cells := _zone_cells(track)
 	_pad(start, track, PAD_FROM, PAD_FROM + PAD_LENGTH)
 	_pad(finish, track, track.length() - PAD_FROM - PAD_LENGTH, track.length() - PAD_FROM)
 	var s := SEAM_EVERY
@@ -96,13 +97,21 @@ func build(track: TrackDef) -> void:
 		_seam(seams, track, s)
 		s += SEAM_EVERY
 
-	for part: _Mesh in [slab, sides, rails, seams, start, finish, zones]:
+	for part: _Mesh in [slab, sides, rails, seams, start, finish]:
 		if not part.is_empty():
 			var mi := MeshInstance3D.new()
 			mi.mesh = part.commit()
 			add_child(mi)
 	_barriers(track)
 	_rivets(track)
+	decor = ZoneDecor.new()
+	decor.name = "ZoneDecor"
+	add_child(decor)
+	decor.build(cells, ZONE_CELL, hash(track.length()))
+	supports = Supports.new()
+	supports.name = "Supports"
+	add_child(supports)
+	supports.build(track, cells, ZONE_CELL)
 	var shape := ConcavePolygonShape3D.new()
 	shape.backface_collision = true
 	shape.set_faces(solid)
@@ -177,9 +186,9 @@ func _barriers(track: TrackDef) -> void:
 
 ## The cannon strips: every small square where PlacementRules allows a cannon, so that what is drawn is exactly
 ## what can be used (also on the inside of a bend, where a strip drawn along the line would fold over itself).
-func _zone_cells(part: _Mesh, track: TrackDef) -> void:
+func _zone_cells(track: TrackDef) -> Dictionary:
+	var cells := {}
 	var area := track.bounds().grow(PlacementRules.ZONE_FAR + 0.5)
-	var lift := Vector3(0, -LIFT, 0)
 	var lo := Vector2(INF, INF)
 	var hi := Vector2(-INF, -INF)
 	var x := snappedf(area.position.x, ZONE_CELL)
@@ -187,13 +196,13 @@ func _zone_cells(part: _Mesh, track: TrackDef) -> void:
 		var z := snappedf(area.position.y, ZONE_CELL)
 		while z < area.end.y:
 			if PlacementRules.in_zone(Vector3(x + ZONE_CELL * 0.5, 0.0, z + ZONE_CELL * 0.5), track):
-				part.quad(Vector3(x, 0, z) + lift, Vector3(x + ZONE_CELL, 0, z) + lift,
-					Vector3(x + ZONE_CELL, 0, z + ZONE_CELL) + lift, Vector3(x, 0, z + ZONE_CELL) + lift, Vector3.UP)
+				cells[Vector2i(roundi(x / ZONE_CELL), roundi(z / ZONE_CELL))] = true
 				lo = lo.min(Vector2(x, z))
 				hi = hi.max(Vector2(x + ZONE_CELL, z + ZONE_CELL))
 			z += ZONE_CELL
 		x += ZONE_CELL
 	zone_bounds = Rect2(lo, hi - lo) if lo.x < INF else Rect2()
+	return cells
 
 
 ## A coloured patch across the full width of the track between progress `from` and `to`.
