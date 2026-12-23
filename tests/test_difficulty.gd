@@ -32,11 +32,13 @@ func run(t) -> void:
 	t.check(easy.dodge_margin == AIBrain.MARGIN_START and easy.reaction_time == AIBrain.REACTION_START and easy.skill() == 0.0, "difficulty 1 is the plain start")
 	t.check(hard.dodge_margin > easy.dodge_margin and hard.reaction_time > easy.reaction_time and hard.skill() > 0.4, "difficulty 10 starts careful (skill %.2f)" % hard.skill())
 	t.check(hard.dodge_margin <= AIBrain.MARGIN_CAP and hard.reaction_time <= AIBrain.REACTION_CAP, "but not above the caps")
-	var e0 := easy.dodge_margin
-	var h0 := hard.dodge_margin
+	t.check(easy.learn_rate == 1.0 and hard.learn_rate == 3.0, "a hit teaches the hardest AI three times as much")
+	var e0 := easy.reaction_time
+	var h0 := hard.reaction_time
 	easy.record_hit(Vector3(0, 0.85, 0))
 	hard.record_hit(Vector3(0, 0.85, 0))
-	t.check(hard.dodge_margin - h0 > easy.dodge_margin - e0, "a hit teaches the hard AI more")
+	t.check(hard.reaction_time - h0 > 0.0 and hard.reaction_time <= AIBrain.REACTION_CAP and easy.reaction_time - e0 > 0.0, "a hit still teaches both, within the caps")
+	hard.set_difficulty(10)
 	for i in 300:
 		hard.record_dodge()
 	t.check(is_equal_approx(hard.dodge_margin, hard.margin_floor) and hard.margin_floor > AIBrain.MARGIN_START, "dodging never relaxes it below its difficulty's start")

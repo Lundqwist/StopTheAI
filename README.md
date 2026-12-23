@@ -40,7 +40,7 @@ The normal cannon knocks the AI off. The machine gun (from level 2) never pushes
 
 ## Difficulty
 
-The main menu has a difficulty slider from 1 to 10 (kept for next time). The points for knocking the AI off (100) and the penalty for letting it across (-50) are multiplied by x1.0 at difficulty 1 up to x5.0 at difficulty 10 in equal steps, and the AI starts the run more careful (up to half way to its caps) and learns up to twice as much from every hit. The highscore list shows ", difficulty N" after the rounds for scores above 1. The scale is in `scripts/logic/difficulty.gd`; the AI's part is `AIBrain.set_difficulty`.
+The main menu has a difficulty slider from 1 to 10 (kept for next time). The points for knocking the AI off (100) and the penalty for letting it across (-50) are multiplied by x1.0 at difficulty 1 up to x5.0 at difficulty 10 in equal steps, and the AI starts the run more careful (up to 90% of the way to its caps) and learns up to three times as much from every hit. It also has more ways to dodge (eleven sideways steps, a sprint speed). The highscore list shows ", difficulty N" after the rounds for scores above 1. The scale is in `scripts/logic/difficulty.gd`; the AI's part is `AIBrain.set_difficulty`.
 
 ## Levels
 
