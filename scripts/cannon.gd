@@ -134,6 +134,7 @@ func _lob(target: Vector3) -> Shell:
 	shell.linear_velocity = aim_velocity_in_time(shell.global_position, target, SHELL_TIME, g)
 	Effects.burst(get_parent(), global_position + Vector3(0, 0.3, 0), Color(0.9, 0.9, 0.8), 14, 2.5)
 	Sfx.play(self, "shoot", 0.0)
+	shell.show_marker()
 	return shell
 
 
