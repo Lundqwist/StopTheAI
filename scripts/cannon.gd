@@ -31,7 +31,7 @@ static func lead_point(origin: Vector3, target: Vector3, target_vel: Vector3, sp
 func _physics_process(delta: float) -> void:
 	_cooldown_left = maxf(_cooldown_left - delta, 0.0)
 	var runner := get_tree().get_first_node_in_group("ai_runner") as AIRunner
-	if runner == null or not runner.is_active():
+	if runner == null or not runner.is_active() or runner.is_safe():
 		return
 	var runner_pos := Vector3(runner.global_position.x, TARGET_HEIGHT, runner.global_position.z)
 	if global_position.distance_to(runner_pos) > RANGE:

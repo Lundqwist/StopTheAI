@@ -24,6 +24,9 @@ func _on_body_entered(body: Node) -> void:
 		return
 	_spent = true
 	var runner := body as AIRunner
+	if runner.is_safe():
+		queue_free()
+		return
 	runner.hit(linear_velocity * KNOCK_FACTOR, get_instance_id())
 	Effects.burst(get_parent(), global_position, Color(1.0, 0.55, 0.15), 20, 4.0)
 	Sfx.play(self, "hit")

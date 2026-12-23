@@ -11,6 +11,8 @@ func _make_main(t) -> Node3D:
 
 
 func _shoot(main: Node3D, runner: AIRunner) -> void:
+	# Out on the platform: the blue start pad is safe.
+	runner.global_position.x = -3.0
 	var ball: Ball = load("res://scenes/ball.tscn").instantiate()
 	main.add_child(ball)
 	ball.global_position = Vector3(runner.global_position.x + 0.55, 0.85, 3.0)
