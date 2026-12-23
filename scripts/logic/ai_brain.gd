@@ -25,9 +25,9 @@ const DODGE_RELAX := 0.99
 const DANGER_DECAY := 0.95
 const LEAD_RATE := 0.2
 const SPRINT_FACTOR := 1.3
-const SPEED_OPTIONS := [0.0, 0.4, 0.7, 1.0, 1.3, 1.6, 2.0]
+const SPEED_OPTIONS := [0.0, 0.4, 0.7, 1.0, 1.3, 1.6, 2.0, 2.5]
 ## How far sideways (z) it may step to dodge, from where it stands.
-const SIDE_OPTIONS := [-1.0, -0.5, 0.0, 0.5, 1.0]
+const SIDE_OPTIONS := [-2.0, -1.4, -0.9, -0.5, -0.2, 0.0, 0.2, 0.5, 0.9, 1.4, 2.0]
 ## Dodging is planned in steps of this many seconds, at most this far ahead.
 const STEP_TIME := 0.05
 const MAX_HORIZON := 1.2
@@ -79,13 +79,13 @@ func _init(seed_value: int = 0) -> void:
 	danger.fill(0.0)
 
 
-## Turns its starting skill up for a difficulty (1 to 10): up to half way to the caps for margin and reaction
-## time, and hits teach up to twice as much. Difficulty 1 is the plain start.
+## Turns its starting skill up for a difficulty (1 to 10): up to 90% of the way to the caps for margin and reaction
+## time, and hits teach up to three times as much. Difficulty 1 is the plain start.
 func set_difficulty(level: int) -> void:
 	var boost := Difficulty.boost(level)
-	margin_floor = MARGIN_START + 0.5 * boost * (MARGIN_CAP - MARGIN_START)
-	reaction_floor = REACTION_START + 0.5 * boost * (REACTION_CAP - REACTION_START)
-	learn_rate = 1.0 + boost
+	margin_floor = MARGIN_START + 0.9 * boost * (MARGIN_CAP - MARGIN_START)
+	reaction_floor = REACTION_START + 0.9 * boost * (REACTION_CAP - REACTION_START)
+	learn_rate = 1.0 + 2.0 * boost
 	dodge_margin = margin_floor
 	reaction_time = reaction_floor
 
