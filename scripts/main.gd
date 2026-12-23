@@ -17,6 +17,8 @@ var score: ScoreKeeper
 ## The level being played (0 is the first) and its track.
 var level_index := 0
 var track: TrackDef
+## The highest level reached in this run (0 is level 1); it unlocks the special cannons and never goes down.
+var reached_level := 0
 ## Cannons earned in this run: one for every time the AI got across.
 var extra_cannons := 0
 ## Tests (and nothing else) set this before the scene starts: no build phase, the run is on at once.
@@ -50,6 +52,8 @@ func _ready() -> void:
 	pause_menu.main_menu_requested.connect(_go_to_menu)
 	pause_menu.quit_requested.connect(func(): get_tree().quit())
 	hud.start_pressed.connect(start_run)
+	hud.kind_chosen.connect(placer.select_kind)
+	placer.kind_changed.connect(_refresh_hud)
 	load_level(0)
 	_enter_build()
 
@@ -87,6 +91,10 @@ func load_level(index: int) -> void:
 	track_view.build(track)
 	placer.track = track
 	placer.max_cannons = max_cannons()
+	reached_level = maxi(reached_level, level_index)
+	for kind: String in Cannon.KINDS:
+		if kind != "normal":
+			placer.special_limits[kind] = PlacementRules.special_limit(kind, reached_level)
 	placer.clear_all()
 	runner.set_track(track, level_index)
 	_frame_camera()
@@ -121,6 +129,11 @@ func shake(amount: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if building and not get_tree().paused and event is InputEventKey and event.pressed \
+			and event.keycode >= KEY_1 and event.keycode < KEY_1 + Cannon.KINDS.size():
+		placer.select_kind(Cannon.KINDS.keys()[event.keycode - KEY_1])
+		get_viewport().set_input_as_handled()
+		return
 	if building and not get_tree().paused and (event.is_action_pressed("ui_accept") \
 			or (event is InputEventKey and event.pressed and event.keycode == KEY_SPACE)):
 		start_run()
@@ -209,5 +222,10 @@ func _ask_to_continue() -> bool:
 
 
 func _refresh_hud() -> void:
-	hud.show_state(score, runner.brain.skill(), placer.positions().size(), placer.max_cannons)
+	hud.show_state(score, runner.brain.skill(), placer.count_of("normal"), placer.max_cannons)
+	var info := {}
+	for kind: String in Cannon.KINDS:
+		info[kind] = {"count": placer.count_of(kind), "limit": placer.limit_of(kind),
+			"unlock_level": PlacementRules.SPECIAL_UNLOCK_LEVEL.get(kind, 0)}
+	hud.show_tools(info, placer.selected_kind)
 	hud.show_level(level_index, track.level_name)

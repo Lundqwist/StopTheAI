@@ -8,6 +8,10 @@ const LIFETIME := 4.0
 ## How much of the ball's velocity is passed to the runner as knockback.
 const KNOCK_FACTOR := 0.8
 
+## How hard this ball pushes compared with a normal one, and how much a hit teaches the AI.
+var knock_scale := 1.0
+var hit_weight := 1.0
+
 var _spent := false
 
 
@@ -27,7 +31,7 @@ func _on_body_entered(body: Node) -> void:
 	if runner.is_safe():
 		queue_free()
 		return
-	runner.hit(linear_velocity * KNOCK_FACTOR, get_instance_id())
+	runner.hit(linear_velocity * KNOCK_FACTOR * knock_scale, get_instance_id(), hit_weight)
 	Effects.burst(get_parent(), global_position, Color(1.0, 0.55, 0.15), 20, 4.0)
 	Sfx.play(self, "hit")
 	hit_ai.emit(runner)

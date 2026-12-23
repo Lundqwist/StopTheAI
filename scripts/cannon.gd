@@ -9,7 +9,43 @@ const RANGE := 13.0
 ## Height of the AI's centre, which the shots aim at.
 const TARGET_HEIGHT := 0.85
 
+## The kinds of cannon, in the order the player sees them, and what makes each one different.
+## cooldown: seconds between shots. speed: ball speed. range: how far it sees. spread: aim error in radians.
+## knock: how hard a ball pushes compared with a normal one. weight: how much a hit teaches the AI.
+## scale and tint: how it looks.
+const KINDS := {
+	"normal": {"label": "Cannon", "cooldown": COOLDOWN, "speed": BALL_SPEED, "range": RANGE, "spread": 0.0,
+		"knock": 1.0, "weight": 1.0, "scale": 1.0, "tint": Color(1, 1, 1)},
+	"gun": {"label": "Machine gun", "cooldown": 0.2, "speed": 16.0, "range": 11.0, "spread": 0.09,
+		"knock": 0.3, "weight": 0.2, "scale": 0.8, "tint": Color(0.95, 0.6, 0.2)},
+}
+
+## Which kind this is. Set before the cannon is added to the scene.
+var kind := "normal"
+var cooldown := COOLDOWN
+var ball_speed := BALL_SPEED
+var sight := RANGE
+var spread := 0.0
+var knock := 1.0
+var weight := 1.0
+
 var _cooldown_left := 0.0
+
+
+func _ready() -> void:
+	var s: Dictionary = KINDS.get(kind, KINDS["normal"])
+	cooldown = s.cooldown
+	ball_speed = s.speed
+	sight = s.range
+	spread = s.spread
+	knock = s.knock
+	weight = s.weight
+	$Model.scale = Vector3.ONE * s.scale
+	if s.tint != Color(1, 1, 1):
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = s.tint
+		for mesh: MeshInstance3D in $Model.find_children("*", "MeshInstance3D", true, false):
+			mesh.material_override = mat
 
 
 ## Velocity that makes a ball with gravity `g` (a vector) fly from `origin` to `target` at `speed`.
@@ -34,25 +70,36 @@ func _physics_process(delta: float) -> void:
 	if runner == null or not runner.is_active() or runner.is_safe():
 		return
 	var runner_pos := Vector3(runner.global_position.x, TARGET_HEIGHT, runner.global_position.z)
-	if global_position.distance_to(runner_pos) > RANGE:
+	if global_position.distance_to(runner_pos) > sight:
 		return
-	var aim := lead_point(global_position, runner_pos, Vector3(runner.velocity.x, 0.0, runner.velocity.z), BALL_SPEED)
+	var aim := lead_point(global_position, runner_pos, Vector3(runner.velocity.x, 0.0, runner.velocity.z), ball_speed)
 	if not aim.is_equal_approx(global_position):
 		look_at(Vector3(aim.x, global_position.y, aim.z), Vector3.UP)
 	fire_at(aim)
+
+
+## The time between shots this cannon uses (for tests).
+func fire_cooldown_for_test() -> float:
+	return cooldown
 
 
 ## Fires a ball at `target`. Returns the ball, or null while the cannon is cooling down.
 func fire_at(target: Vector3) -> Ball:
 	if _cooldown_left > 0.0:
 		return null
-	_cooldown_left = COOLDOWN
+	_cooldown_left = cooldown
 	var ball: Ball = BALL_SCENE.instantiate()
 	get_parent().add_child(ball)
 	ball.global_position = global_position
 	var g: Vector3 = ProjectSettings.get_setting("physics/3d/default_gravity_vector") \
 		* float(ProjectSettings.get_setting("physics/3d/default_gravity")) * ball.gravity_scale
-	ball.linear_velocity = aim_velocity(global_position, target, BALL_SPEED, g)
-	Effects.burst(get_parent(), global_position + ball.linear_velocity.normalized() * 0.9, Color(1.0, 0.8, 0.3), 8, 2.0)
-	Sfx.play(self, "shoot", -8.0)
+	ball.linear_velocity = aim_velocity(global_position, target, ball_speed, g)
+	if spread > 0.0:
+		ball.linear_velocity = ball.linear_velocity.rotated(Vector3.UP, randf_range(-spread, spread))
+	ball.knock_scale = knock
+	ball.hit_weight = weight
+	var rapid := cooldown < 0.5
+	Effects.burst(get_parent(), global_position + ball.linear_velocity.normalized() * 0.9, Color(1.0, 0.8, 0.3),
+		3 if rapid else 8, 2.0)
+	Sfx.play(self, "shoot", -16.0 if rapid else -8.0)
 	return ball
