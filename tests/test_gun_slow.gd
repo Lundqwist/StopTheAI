@@ -87,5 +87,19 @@ func run(t) -> void:
 	await t.physics_frame
 	await t.physics_frame
 	t.check(runner.global_position.z < -0.01, "a normal hit still pushes the runner")
+
+	# The AI does not dodge bullets that only slow it, so they land; it still dodges normal balls.
+	for b in main.get_tree().get_nodes_in_group("balls"):
+		b.free()
+	var slow_ball: Ball = load("res://scenes/ball.tscn").instantiate()
+	slow_ball.knock_scale = 0.0
+	slow_ball.slow = 0.35
+	main.add_child(slow_ball)
+	slow_ball.global_position = Vector3(0, 0.5, 8)
+	var plain_ball: Ball = load("res://scenes/ball.tscn").instantiate()
+	main.add_child(plain_ball)
+	plain_ball.global_position = Vector3(1, 0.5, 8)
+	var seen: Array = runner._visible_balls(runner.progress())
+	t.check(seen.size() == 1 and seen[0]["id"] == plain_ball.get_instance_id(), "the AI only watches balls that push")
 	main.queue_free()
 	await t.physics_frame

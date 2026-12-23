@@ -162,6 +162,9 @@ func _facing(s: float) -> Basis:
 func _visible_balls(s: float) -> Array:
 	var list := []
 	for b: Ball in get_tree().get_nodes_in_group("balls"):
+		# Bullets that only slow it down are not worth dodging.
+		if b.knock_scale <= 0.0:
+			continue
 		var pos := _local(b.global_position, s)
 		list.append({"id": b.get_instance_id(), "pos": pos, "vel": track.local_dir(b.linear_velocity, s)})
 	# A mortar shell is a blast that will happen at a known place and time.
