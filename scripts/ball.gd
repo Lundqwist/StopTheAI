@@ -19,6 +19,7 @@ var _spent := false
 
 func _ready() -> void:
 	add_to_group("balls")
+	collision_mask |= Wall.LAYER
 	contact_monitor = true
 	max_contacts_reported = 4
 	body_entered.connect(_on_body_entered)
@@ -26,7 +27,14 @@ func _ready() -> void:
 
 
 func _on_body_entered(body: Node) -> void:
-	if _spent or not body is AIRunner:
+	if _spent:
+		return
+	if body is Wall:
+		_spent = true
+		Effects.burst(get_parent(), global_position, Color(0.4, 0.75, 1.0), 8, 2.5)
+		queue_free()
+		return
+	if not body is AIRunner:
 		return
 	_spent = true
 	var runner := body as AIRunner

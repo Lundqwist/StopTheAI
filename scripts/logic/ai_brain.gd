@@ -47,6 +47,13 @@ const ROLL_TRIGGER_TIME := 0.3
 ## Seconds between rolls at difficulty 1, and at difficulty 10.
 const ROLL_COOLDOWN_EASY := 4.5
 const ROLL_COOLDOWN_HARD := 2.5
+## The wall: it puts one up when a ball arrives in this window (seconds) and its best dodge cannot keep the safe margin.
+const WALL_TIME_MIN := 0.3
+const WALL_TIME_MAX := 1.0
+## This many balls about to arrive at once count as a volley even if it could dodge them.
+const WALL_VOLLEY := 3
+const WALL_COOLDOWN_EASY := 8.0
+const WALL_COOLDOWN_HARD := 5.0
 
 var run_speed := 2.5
 var gravity_y := -9.8 * 0.3
@@ -67,6 +74,12 @@ var roll_cooldown := ROLL_COOLDOWN_EASY
 ## From the last `decide`: the clearance of the best move it found and when the nearest threat arrives.
 var last_clearance := INF
 var last_threat_time := INF
+## Seconds the runner must wait between walls.
+var wall_cooldown := WALL_COOLDOWN_EASY
+## The nearest incoming ball: when it arrives and which way (x, z in the track's frame) its source lies.
+var last_ball_time := INF
+var last_ball_dir := Vector2.ZERO
+var last_ball_count := 0
 
 var dodge_margin := MARGIN_START
 var reaction_time := REACTION_START
@@ -97,6 +110,7 @@ func set_difficulty(level: int) -> void:
 	reaction_floor = REACTION_START + 0.9 * boost * (REACTION_CAP - REACTION_START)
 	learn_rate = 1.0 + 2.0 * boost
 	roll_cooldown = lerpf(ROLL_COOLDOWN_EASY, ROLL_COOLDOWN_HARD, boost)
+	wall_cooldown = lerpf(WALL_COOLDOWN_EASY, WALL_COOLDOWN_HARD, boost)
 	dodge_margin = margin_floor
 	reaction_time = reaction_floor
 
@@ -123,6 +137,9 @@ func use_level(id: int, length: float) -> void:
 func decide(ai_pos: Vector3, balls: Array) -> Vector2:
 	last_clearance = INF
 	last_threat_time = INF
+	last_ball_time = INF
+	last_ball_dir = Vector2.ZERO
+	last_ball_count = 0
 	var present := {}
 	var threats := []
 	var live := []
@@ -148,6 +165,8 @@ func decide(ai_pos: Vector3, balls: Array) -> Vector2:
 				record_dodge()
 			continue
 		live.append(b)
+		if imp.t <= WALL_TIME_MAX:
+			last_ball_count += 1
 		# A threat comes closer than the margin if the runner just keeps walking.
 		if _clearance(ai_pos, base, ai_pos.z, [b], horizon) < dodge_margin:
 			threats.append(b)
@@ -167,6 +186,10 @@ func decide(ai_pos: Vector3, balls: Array) -> Vector2:
 			var when = _impact(th.pos, th.vel, ai_pos)
 			if when != null:
 				last_threat_time = minf(last_threat_time, float(when.t))
+				var away := Vector2(-th.vel.x, -th.vel.z)
+				if float(when.t) < last_ball_time and away.length() > 0.001:
+					last_ball_time = float(when.t)
+					last_ball_dir = away.normalized()
 	# Try every move against every ball in flight and keep the one that stays furthest from all of them.
 	var best := Vector2(base, ai_pos.z)
 	var best_score := -INF
@@ -186,6 +209,13 @@ func decide(ai_pos: Vector3, balls: Array) -> Vector2:
 ## True when the last `decide` found no move that avoids a hit that is about to land: time to roll.
 func wants_roll() -> bool:
 	return last_threat_time <= ROLL_TRIGGER_TIME and last_clearance < HIT_DISTANCE
+
+
+## True when a ball is on its way and either the best dodge cannot keep its safe margin or a volley of balls arrives
+## together: time for a wall.
+func wants_wall() -> bool:
+	return last_ball_time >= WALL_TIME_MIN and last_ball_time <= WALL_TIME_MAX \
+		and (last_clearance < dodge_margin or last_ball_count >= WALL_VOLLEY) and last_ball_dir != Vector2.ZERO
 
 
 ## Which way to roll (-1 or 1 in z): toward the middle of the track.

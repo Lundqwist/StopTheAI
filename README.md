@@ -42,6 +42,8 @@ The normal cannon knocks the AI off. The machine gun (from level 2) never pushes
 
 The AI can roll. When even its best dodge would not save it from a hit that is under 0.3 s away, it rolls sideways toward the middle of the track for 0.4 s; nothing can hit it while it rolls (balls and mortar blasts pass harmlessly). A roll needs a cooldown: 4.5 s at difficulty 1, down to 2.5 s at difficulty 10, and it starts every round ready.
 
+The AI can also put up a wall. When three or more balls are about to arrive together (0.3 to 1.0 s away), or its best dodge cannot keep its safe margin, it puts a 2.4 m wall 1.1 m from itself toward the balls. The wall stops balls (and gun bullets) for 3.5 s; the AI itself walks through it and mortar shells fly over it. A wall needs a cooldown: 8 s at difficulty 1, down to 5 s at difficulty 10. The wall comes first, the roll is the last resort when a hit is under 0.3 s away.
+
 ## Difficulty
 
 The main menu has a difficulty slider from 1 to 10 (kept for next time). The points for knocking the AI off (100) and the penalty for letting it across (-50) are multiplied by x1.0 at difficulty 1 up to x5.0 at difficulty 10 in equal steps, and the AI starts the run more careful (up to 90% of the way to its caps) and learns up to three times as much from every hit. It also has more ways to dodge (eleven sideways steps, a sprint speed). The highscore list shows ", difficulty N" after the rounds for scores above 1. The scale is in `scripts/logic/difficulty.gd`; the AI's part is `AIBrain.set_difficulty`.
