@@ -18,7 +18,7 @@ const FALL_LIMIT_Y := -3.0
 ## How fast knockback fades, per second.
 const KNOCK_DECAY := 3.0
 ## Slowing hits (the machine gun) add up to at most this much of the walking speed, and fade this much per second.
-const SLOW_MAX := 0.85
+const SLOW_MAX := 0.7
 const SLOW_FADE := 0.6
 ## While knocked back harder than this the runner cannot steer.
 const STUN_LIMIT := 0.5
