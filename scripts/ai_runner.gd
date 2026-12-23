@@ -9,6 +9,8 @@ signal hit_received
 
 const SPEED := 2.5
 const FINISH_X := 9.0
+## The blue start pad covers x from -9.9 to -8.1. The runner cannot be hit while it stands on it.
+const SAFE_X_MAX := -8.1
 const GRAVITY := 20.0
 const FALL_LIMIT_Y := -3.0
 ## How fast knockback fades, per second.
@@ -41,6 +43,11 @@ func is_active() -> bool:
 	return not _done
 
 
+## True while the runner stands on the blue start pad, where nothing can hit it.
+func is_safe() -> bool:
+	return global_position.x < SAFE_X_MAX
+
+
 ## Puts the runner back at the start for a new round.
 func reset() -> void:
 	global_transform = _start
@@ -53,7 +60,7 @@ func reset() -> void:
 
 ## Called by a ball. `impulse` is a velocity that fades over time.
 func hit(impulse: Vector3, ball_id: int = -1) -> void:
-	if _done:
+	if _done or is_safe():
 		return
 	brain.record_hit(global_position, ball_id)
 	hit_received.emit()
