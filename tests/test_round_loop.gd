@@ -5,6 +5,7 @@ extends RefCounted
 func _make_main(t) -> Node3D:
 	var main: Node3D = load("res://scenes/main.tscn").instantiate()
 	main.save_path = ""
+	main.level_wait = 0.0
 	main.round_pause = 0.5
 	t.root.add_child(main)
 	await t.physics_frame
@@ -29,7 +30,9 @@ func run(t) -> void:
 			break
 	t.check(runner.global_position.x < start_x + 0.5, "runner is back at the start")
 
-	# The AI falls: +100 and the runner moves again.
+	# The AI falls: +100 and the runner moves again. (The crossing moved the game to level 2; let it settle.)
+	for i in 10:
+		await t.physics_frame
 	runner.global_position.y = -4.0
 	for i in 5:
 		await t.physics_frame

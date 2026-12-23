@@ -11,6 +11,11 @@ func show_state(score: ScoreKeeper, skill: float, cannons: int, max_cannons: int
 	%Cannons.text = "Cannons %d / %d" % [cannons, max_cannons]
 
 
+## "Level 2: S-bend".
+func show_level(index: int, level_name: String) -> void:
+	%Level.text = "Level %d: %s" % [index + 1, level_name]
+
+
 func show_banner(text: String) -> void:
 	%Banner.text = text
 	%Banner.visible = true

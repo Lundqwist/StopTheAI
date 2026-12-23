@@ -29,6 +29,8 @@ const TURN_RATE := 10.0
 var track: TrackDef = Levels.track(0)
 ## Set to false to make the runner walk straight (used by tests that are not about the AI).
 var brain_enabled := true
+## While true the runner stands still (waiting for the player to place cannons on a new level).
+var hold := false
 var brain := AIBrain.new(randi())
 var _done := false
 var _knock := Vector3.ZERO
@@ -99,7 +101,7 @@ func hit(impulse: Vector3, ball_id: int = -1) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if _done:
+	if _done or hold:
 		return
 	var s := progress()
 	var along := track.tangent_at(s)
