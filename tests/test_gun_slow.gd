@@ -47,6 +47,14 @@ func run(t) -> void:
 	var many := await _walk(t, runner, 30)
 	t.check(many < free * 0.5 and many > 0.0, "many hits slow it a lot but not to a stop (%.2f vs %.2f)" % [many, free])
 
+	# A steady stream, one hit every 0.2 s like the gun fires: the slow builds up and holds.
+	runner.place_at_progress(5.0)
+	for i in 10:
+		runner.hit(Vector3.ZERO, 200 + i, gun.weight, gun.slow)
+		await _walk(t, runner, 12)
+	var stream := await _walk(t, runner, 6)
+	t.check(stream < free * 0.2 * 0.5, "a steady stream keeps it crawling (%.2f vs %.2f)" % [stream, free * 0.2])
+
 	# The slow fades.
 	for i in 120:
 		await t.physics_frame
