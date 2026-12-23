@@ -2,11 +2,11 @@ extends RefCounted
 ## Going through the levels: the AI crossing moves on and gives a cannon, a knock-off repeats the level.
 
 
-func _make_main(t, wait := 0.0) -> Node3D:
+func _make_main(t) -> Node3D:
 	var main: Node3D = load("res://scenes/main.tscn").instantiate()
 	main.save_path = ""
 	main.round_pause = 0.2
-	main.level_wait = wait
+	main.skip_build_phase = true
 	t.root.add_child(main)
 	await t.physics_frame
 	return main
@@ -59,22 +59,5 @@ func run(t) -> void:
 	# A new game starts over.
 	main = await _make_main(t)
 	t.check(main.level_index == 0 and main.max_cannons() == 4, "a new run starts at level 1 with 4 cannons again")
-	main.queue_free()
-	await t.physics_frame
-
-	# On a new level the AI waits for the player to place cannons.
-	main = await _make_main(t, 2.0)
-	runner = main.get_node("AIRunner")
-	await _cross(t, main, 30)
-	t.check(main.level_index == 1 and runner.hold, "the AI is held while the player places cannons")
-	var banner: Label = main.get_node("Hud").get_node("%Banner")
-	t.check(banner.visible and "S-bend" in banner.text, "a banner names the new level")
-	var before := runner.global_position
-	for i in 20:
-		await t.physics_frame
-	t.check(runner.global_position.distance_to(before) < 0.01, "the held AI does not move")
-	for i in 150:
-		await t.physics_frame
-	t.check(not runner.hold, "the AI is released after the wait")
 	main.queue_free()
 	await t.physics_frame

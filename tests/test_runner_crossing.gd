@@ -5,6 +5,7 @@ extends RefCounted
 func run(t) -> void:
 	var main: Node3D = load("res://scenes/main.tscn").instantiate()
 	main.save_path = ""
+	main.skip_build_phase = true
 	t.root.add_child(main)
 	var runner: AIRunner = main.get_node("AIRunner")
 	var crossed := [false]

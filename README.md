@@ -36,7 +36,9 @@ The game asks `lounge-whoami.exe` (from the LunaLounge repo, built with `scripts
 
 ## Levels
 
-The game has four levels: Straight, S-bend, Zig-zag and Bridge. When the AI gets across (the player failed) the game moves to the next level and the player gets one more cannon for the rest of the run (a run starts with 4). When the AI is knocked off the same level is played again. After the last level it starts again at level 1. On a new level the cannons are cleared and the AI waits on the blue pad for a few seconds so that cannons can be placed again.
+The game has four levels: Straight, S-bend, Zig-zag and Bridge. When the AI gets across (the player failed) the game moves to the next level and the player gets one more cannon for the rest of the run (a run starts with 4). When the AI is knocked off the same level is played again. After the last level it starts again at level 1. On a new level the cannons are cleared.
+
+Before every run there is a build phase: the AI waits on the blue pad while you place cannons (left click), move them (drag a cannon) or remove them (right click), and you press Start (or Space) to begin. While the AI walks the cannons are locked. The build phase comes at the start of a game, on every new level, and after "10 more rounds" (then the cannons stay and can be moved). A knock-off in the middle of ten rounds just goes on to the next round.
 
 A level is a centre line with a width, defined in `scripts/logic/levels.gd`. To add one, add a dictionary to `_definitions()`:
 
