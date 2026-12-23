@@ -1,7 +1,10 @@
 class_name TrackDef
 extends RefCounted
 ## A track as a centre line the runner follows. Built from a level definition:
-##   {"name": String, "points": [Vector2(x, z), ...], "half_widths": [float, ...]}
+##   {"name": String, "points": [Vector2(x, z), ...], "half_widths": [float, ...], "barriers": [...]}
+## "barriers" is optional: wall sections, each {"s": distance along the track, "length": along it,
+## "from": float, "to": float (sideways offsets, positive to the left of the walking direction), "height": float}.
+## One inside the half width is a wall on the path; one outside it is a wall beside the path.
 ## The corners are smoothed and the line is resampled so that points are at most STEP metres apart.
 ## `s` is the distance along the line from the start; `offset` is the sideways distance from the line
 ## (positive to the left of the walking direction; +Z on a track that runs along +X).
@@ -9,13 +12,22 @@ extends RefCounted
 
 const STEP := 0.5
 const SMOOTH_PASSES := 3
+## Barriers are cut into pieces of at most this length so they follow bends.
+const PIECE_STEP := 0.5
+const BARRIER_HEIGHT := 1.2
+## The runner keeps its middle this far from the edge of the track, and this far (its half width) from a barrier.
+const EDGE_SAFE := 0.5
+const RUNNER_RADIUS := 0.3
 
 var level_name := ""
+## The barrier definitions as given.
+var barriers: Array = []
 
 var _points := PackedVector2Array()
 var _half_widths := PackedFloat32Array()
 var _step := STEP
 var _length := 0.0
+var _pieces: Array = []
 
 
 func _init(definition: Dictionary) -> void:
@@ -28,6 +40,8 @@ func _init(definition: Dictionary) -> void:
 		pts = smoothed[0]
 		widths = smoothed[1]
 	_resample(pts, widths)
+	barriers = definition.get("barriers", [])
+	_build_pieces()
 
 
 ## Chaikin corner cutting with the end points kept. Returns [points, widths].
@@ -67,6 +81,108 @@ func _resample(pts: Array, widths: Array) -> void:
 
 func length() -> float:
 	return _length
+
+
+## Cuts every barrier into small boxes along the line. A piece: {c: centre (x, z), ax: unit vector along the
+## track, ay: unit vector across it, hl: half length, hw: half width, height}.
+func _build_pieces() -> void:
+	_pieces = []
+	for b: Dictionary in barriers:
+		var s0 := clampf(float(b.s), 0.0, _length)
+		var s1 := clampf(float(b.s) + float(b.length), 0.0, _length)
+		var count := maxi(int(ceil((s1 - s0) / PIECE_STEP)), 1)
+		var across := (float(b.get("from", 0.0)) + float(b.get("to", 0.0))) * 0.5
+		var half_width := absf(float(b.get("to", 0.0)) - float(b.get("from", 0.0))) * 0.5
+		for k in count:
+			var a := lerpf(s0, s1, float(k) / count)
+			var c := lerpf(s0, s1, float(k + 1) / count)
+			var mid := (a + c) * 0.5
+			var t := tangent_at(mid)
+			var n := normal_at(mid)
+			var along := Vector2(t.x, t.z)
+			var centre := point_at(mid) + n * across
+			_pieces.append({"c": Vector2(centre.x, centre.z), "ax": along, "ay": Vector2(-along.y, along.x),
+				"hl": (c - a) * 0.5 + 0.03, "hw": half_width, "height": float(b.get("height", BARRIER_HEIGHT))})
+
+
+func barrier_pieces() -> Array:
+	return _pieces
+
+
+## How far (x, z) `pos` is from the nearest barrier: 0 inside one, INF when the level has none.
+func barrier_distance(pos: Vector2) -> float:
+	var best := INF
+	for p: Dictionary in _pieces:
+		var d: Vector2 = pos - p.c
+		var out := Vector2(maxf(absf(d.dot(p.ax)) - p.hl, 0.0), maxf(absf(d.dot(p.ay)) - p.hw, 0.0)).length()
+		best = minf(best, out)
+	return best
+
+
+## True when a shot from `a` to `b` (world positions) would hit a barrier: the line crosses its footprint and the
+## barrier is taller than the lower end of the line.
+func barrier_blocks(a: Vector3, b: Vector3) -> bool:
+	var low := minf(a.y, b.y)
+	for p: Dictionary in _pieces:
+		if p.height <= low:
+			continue
+		var da: Vector2 = Vector2(a.x, a.z) - p.c
+		var db: Vector2 = Vector2(b.x, b.z) - p.c
+		var pa := Vector2(da.dot(p.ax), da.dot(p.ay))
+		var pb := Vector2(db.dot(p.ax), db.dot(p.ay))
+		if _segment_hits_box(pa, pb, Vector2(p.hl, p.hw)):
+			return true
+	return false
+
+
+## Segment against a box centred on the origin (slab method).
+static func _segment_hits_box(a: Vector2, b: Vector2, half: Vector2) -> bool:
+	var t0 := 0.0
+	var t1 := 1.0
+	var d := b - a
+	for axis in 2:
+		if absf(d[axis]) < 0.000001:
+			if absf(a[axis]) > half[axis]:
+				return false
+		else:
+			var u := (-half[axis] - a[axis]) / d[axis]
+			var v := (half[axis] - a[axis]) / d[axis]
+			t0 = maxf(t0, minf(u, v))
+			t1 = minf(t1, maxf(u, v))
+			if t0 > t1:
+				return false
+	return true
+
+
+## The widest stretch of sideways offsets (Vector2(low, high), positive to the left) the runner's middle can
+## walk in between progress `s` and `s + ahead`, keeping off the edge and clear of barriers on the path.
+## With no way through it gives Vector2(0, 0).
+func free_band(s: float, ahead := 0.0) -> Vector2:
+	var narrow := INF
+	var steps := maxi(int(ceil(ahead / PIECE_STEP)), 1)
+	for k in steps + 1:
+		narrow = minf(narrow, half_width_at(minf(s + ahead * float(k) / steps, _length)))
+	var lo := -(narrow - EDGE_SAFE)
+	var hi := narrow - EDGE_SAFE
+	if hi < lo:
+		return Vector2.ZERO
+	var blocked: Array = []
+	for b: Dictionary in barriers:
+		if float(b.s) - RUNNER_RADIUS <= s + ahead and float(b.s) + float(b.length) + RUNNER_RADIUS >= s:
+			blocked.append(Vector2(float(b.get("from", 0.0)) - RUNNER_RADIUS, float(b.get("to", 0.0)) + RUNNER_RADIUS))
+	blocked.sort_custom(func(x: Vector2, y: Vector2): return x.x < y.x)
+	var best := Vector2.ZERO
+	var best_width := 0.0
+	var cursor := lo
+	for gap: Vector2 in blocked:
+		if gap.x > cursor and minf(gap.x, hi) - cursor > best_width:
+			best = Vector2(cursor, minf(gap.x, hi))
+			best_width = best.y - best.x
+		cursor = maxf(cursor, gap.y)
+	if hi > cursor and hi - cursor > best_width:
+		best = Vector2(cursor, hi)
+		best_width = hi - cursor
+	return best
 
 
 ## Number of sample points (one more than the number of pieces).

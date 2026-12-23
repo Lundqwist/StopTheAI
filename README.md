@@ -32,6 +32,10 @@ godot --headless --path . --import
 
 All text sits in brass-bordered panels from `assets/ui/steampunk_theme.tres`, placed by containers so nothing overlaps (the HUD panels wrap onto a second row in a narrow window). `tests/test_layout.gd` checks at 1280x720 and 1024x600, with the longest texts, that no two texts overlap and everything stays on screen, for the HUD, the run-end dialog, the pause menu and the main menu.
 
+## Barriers (wall sections)
+
+A level can have wall sections, listed under `"barriers"` in its definition in `scripts/logic/levels.gd`: `{"s": distance along the track, "length": along it, "from": offset, "to": offset, "height": metres}`, offsets measured sideways from the centre line (positive to the left of the walking direction). One inside the half width is a wall on the path, one outside it is a wall beside the path. Walls follow bends, stop balls, cannons cannot be placed within 0.5 m of one, and a cannon with a wall between it and the AI holds fire (the mortar's shells fly over). `TrackDef.free_band` gives the widest gap the AI can walk through at a place.
+
 ## Camera
 
 In the build phase the camera looks straight down at the track so cannons are placed with the mouse. When the run starts it flies behind the start pad and becomes a free camera: the mouse looks around (the mouse is captured), W A S D fly along the view, Q and E go down and up, Shift is three times faster, Tab frees the mouse (and captures it again), Esc pauses (the mouse is free in the pause menu and the run-end dialog). The camera stays within 15 m of the level and between 1.5 and 30 m high. The code is `scripts/game_camera.gd`.
