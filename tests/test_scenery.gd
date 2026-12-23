@@ -33,13 +33,33 @@ func run(t) -> void:
 		t.check(view.find_child("Rivets", false, false) != null, label + ": the deck has rivets")
 		t.check(scenery.backdrop_count >= 20, label + ": there is a backdrop of domes, stacks, cogs and airships")
 		t.check(view.decor != null and view.decor.boulders > 10 and view.decor.tufts > 20 and view.decor.flowers > 5, label + ": the cannon areas have boulders, grass tufts and flowers")
-		t.check(view.decor.find_child("Grass", false, false) != null and view.decor.find_child("Straps", false, false) != null, label + ": grass slab and brass straps exist")
+		t.check(view.decor.find_child("Grass", false, false) != null and view.decor.find_child("Bands", false, false) != null, label + ": grass slab and brass straps exist")
 		t.check(view.supports != null and view.supports.standpipes >= 4, label + ": pipes hold the platform up")
 		t.check(_count(view.decor, "CollisionShape3D") == 0 and _count(view.supports, "CollisionShape3D") == 0, label + ": decor and pipes have no collision")
 		view.free()
 		scenery.free()
 		again.free()
 		other.free()
+
+	# Everything built in code is finely cut.
+	var budgets := {"rock": 8000, "band": 8000, "tuft": 400, "flower": 8000, "pipe": 12000, "collar": 9000, "flange": 15000, "cog": 18000,
+		"boiler": 200000, "chimney": 60000, "tower": 70000, "pipes": 150000, "lamp": 40000, "airship": 60000}
+	for model: String in budgets:
+		var n := Models.triangles(model)
+		t.check(n >= budgets[model], "Blender model %s has %d triangles (at least %d)" % [model, n, budgets[model]])
+	t.check(Models.mesh("flower", "Petals") != null and Models.mesh("flower", "Stem") != null and Models.mesh("rock", "Rock") != null, "model parts can be found by name")
+	t.check(Detail.triangles(Detail.rounded_box(Vector3(2, 1, 1), 0.07)) >= 10000, "a barrier is a finely cut rounded box")
+	t.check(Detail.triangles(Detail.cylinder(1.0, 1.0)) >= 2000, "a pipe has at least 2000 triangles")
+	t.check(Detail.triangles(Detail.ball(1.0)) >= 8000, "a ball has at least 8000 triangles")
+	var box := Detail.rounded_box(Vector3(2, 1, 1), 0.07)
+	t.check(box.get_aabb().size.is_equal_approx(Vector3(2, 1, 1)), "the rounded box keeps its size")
+	var view2 := TrackView.new()
+	view2.build(Levels.track(5))
+	var total := 0
+	for m in view2.find_children("*", "MeshInstance3D", true, false):
+		total += Detail.triangles((m as MeshInstance3D).mesh)
+	t.check(total > 300000, "a level's platform and pipes have over 300000 triangles (%d)" % total)
+	view2.free()
 
 	var env := Environment.new()
 	var sun := DirectionalLight3D.new()

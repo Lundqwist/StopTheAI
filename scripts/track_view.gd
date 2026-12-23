@@ -133,8 +133,8 @@ func _rivets(track: TrackDef) -> void:
 	var mesh := SphereMesh.new()
 	mesh.radius = 0.045
 	mesh.height = 0.06
-	mesh.radial_segments = 12
-	mesh.rings = 6
+	mesh.radial_segments = 32
+	mesh.rings = 16
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = RIVET
 	mat.metallic = 0.9
@@ -169,9 +169,8 @@ func _barriers(track: TrackDef) -> void:
 		var basis := Basis(Vector3.UP, atan2(-p.ax.y, p.ax.x))
 		var origin := Vector3(p.c.x, p.height * 0.5, p.c.y)
 		var mesh := MeshInstance3D.new()
-		var box := BoxMesh.new()
-		box.size = size
-		box.material = mat
+		var box := Detail.rounded_box(size, 0.07)
+		box.surface_set_material(0, mat)
 		mesh.mesh = box
 		mesh.transform = Transform3D(basis, origin)
 		body.add_child(mesh)

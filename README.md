@@ -21,7 +21,7 @@ godot --headless --path . --quit-after 300                  # smoke run
 
 ## Models
 
-The models in `assets/models/` are built by `tools/blender/build_assets.py` (platform, runner with walk cycle, cannon, ball, mortar shell, shield wall; the detailed steampunk parts come from `steam_parts.py`, with 45,000 to 320,000 triangles per model. Importing them in Godot takes a few minutes the first time). To rebuild them after changing the script:
+The models in `assets/models/` are built by `tools/blender/build_assets.py` (platform, runner with walk cycle, cannon, ball, mortar shell, shield wall, plus the scenery: boulders, grass, flowers, pipes, boilers, chimneys, towers, lamps, cogs and airships; the detailed steampunk parts come from `steam_parts.py`, with 45,000 to 320,000 triangles per model. Importing them in Godot takes a few minutes the first time). To rebuild them after changing the script:
 
 ```
 powershell tools\build_assets.ps1      # finds Blender, or set the BLENDER environment variable

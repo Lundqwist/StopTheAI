@@ -64,7 +64,7 @@ func build(track: TrackDef, cells: Dictionary, size: float) -> void:
 		var top := Vector3((best.x + 0.5) * size, -ZoneDecor.THICKNESS, (best.y + 0.5) * size)
 		_standpipe(top, 0.4, n + 1)
 		# A wide brass flange where the pipe meets the grass.
-		_cylinder(top + Vector3(0, -0.08, 0), 0.75, 0.16, BRASS)
+		_model("flange", top + Vector3(0, -0.08, 0), Vector3(0.75, 0.4, 0.75))
 		n += 1
 
 
@@ -78,48 +78,38 @@ func _material(color: Color) -> StandardMaterial3D:
 	return _mats[color]
 
 
-func _add(mesh: Mesh, color: Color, xf: Transform3D) -> void:
-	mesh.material = _material(color)
-	var mi := MeshInstance3D.new()
-	mi.mesh = mesh
-	mi.transform = xf
-	add_child(mi)
-
-
-func _cylinder(pos: Vector3, radius: float, height: float, color: Color) -> void:
-	var c := CylinderMesh.new()
-	c.top_radius = radius
-	c.bottom_radius = radius
-	c.height = height
-	c.radial_segments = 24
-	c.rings = 1
-	_add(c, color, Transform3D(Basis.IDENTITY, pos))
+## Puts a Blender model at `pos`, scaled (x and z across, y along), standing upright.
+func _model(model: String, pos: Vector3, scale: Vector3, basis := Basis.IDENTITY, tint := Color(0, 0, 0, 0)) -> void:
+	var m := Models.scene(model)
+	m.transform = Transform3D(basis.scaled(scale), pos)
+	add_child(m)
+	if tint.a > 0.0:
+		for mi: MeshInstance3D in m.find_children("*", "MeshInstance3D", true, false):
+			mi.material_override = _material(tint)
 
 
 func _ball(pos: Vector3, radius: float, color: Color) -> void:
-	var s := SphereMesh.new()
-	s.radius = radius
-	s.height = radius * 2.0
-	s.radial_segments = 20
-	s.rings = 10
-	_add(s, color, Transform3D(Basis.IDENTITY, pos))
+	var mi := MeshInstance3D.new()
+	var s := Detail.ball(radius)
+	s.material = _material(color)
+	mi.mesh = s
+	mi.position = pos
+	add_child(mi)
 
 
-## A pipe from `a` to `b`.
+## A pipe from `a` to `b`: 3 m long welded bodies end to end.
 func _pipe(a: Vector3, b: Vector3, radius: float, color: Color) -> void:
 	var length := a.distance_to(b)
 	if length < 0.01:
 		return
-	var c := CylinderMesh.new()
-	c.top_radius = radius
-	c.bottom_radius = radius
-	c.height = length
-	c.radial_segments = 24
-	c.rings = 1
 	var up := (b - a).normalized()
 	var side := up.cross(Vector3.RIGHT if absf(up.x) < 0.9 else Vector3.FORWARD).normalized()
 	var basis := Basis(side.cross(up).normalized(), up, side)
-	_add(c, color, Transform3D(basis, (a + b) * 0.5))
+	var n := maxi(ceili(length / 3.0), 1)
+	var piece := length / n
+	for k in n:
+		var at := a.lerp(b, (k + 0.5) / n)
+		_model("pipe", at, Vector3(radius, piece / 3.0, radius), basis, Color(0, 0, 0, 0) if color == COPPER else color)
 
 
 ## A thick vertical pipe from `top` down to the ground, with brass collars and a flange at the foot.
@@ -128,7 +118,7 @@ func _standpipe(top: Vector3, radius: float, index: int) -> void:
 	_pipe(top, bottom, radius, COPPER if index % 2 == 0 else IRON)
 	var y := top.y - 1.6
 	while y > GROUND_Y + 1.0:
-		_cylinder(Vector3(top.x, y, top.z), radius * 1.25, 0.3, BRASS)
+		_model("collar", Vector3(top.x, y, top.z), Vector3(radius, 1, radius))
 		y -= 2.6
-	_cylinder(Vector3(top.x, GROUND_Y + 0.2, top.z), radius * 2.2, 0.4, IRON)
+	_model("flange", Vector3(top.x, GROUND_Y + 0.2, top.z), Vector3(radius * 2.2, 1, radius * 2.2))
 	standpipes += 1

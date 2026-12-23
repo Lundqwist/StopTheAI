@@ -413,6 +413,8 @@ def main():
     build_cannon(out)
     build_runner(out)
     build_wall(out)
+    import build_scenery
+    build_scenery.build_all(out, export)
 
 
 main()

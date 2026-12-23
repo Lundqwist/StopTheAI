@@ -38,9 +38,7 @@ func build(cells: Dictionary, size: float, seed_value: int) -> void:
 	var head_colors: Array[Color] = []
 	var rock_spots: Array[Transform3D] = []
 	var rock_colors: Array[Color] = []
-	var strap_spots: Array[Transform3D] = []
-	var bolt_spots: Array[Transform3D] = []
-	var washer_spots: Array[Transform3D] = []
+	var band_spots: Array[Transform3D] = []
 	for c: Vector2i in cells:
 		var x0 := c.x * size
 		var z0 := c.y * size
@@ -48,13 +46,14 @@ func build(cells: Dictionary, size: float, seed_value: int) -> void:
 			var tall := rng.randf() < TALL_CHANCE / TUFT_CHANCE
 			var k := rng.randf_range(1.5, 2.0) if tall else rng.randf_range(0.6, 1.0)
 			var basis := Basis.from_euler(Vector3(0, rng.randf() * TAU, 0)).scaled(Vector3(k, k, k))
-			tuft_spots.append(Transform3D(basis, Vector3(x0 + rng.randf() * size, 0.11 * k, z0 + rng.randf() * size)))
+			tuft_spots.append(Transform3D(basis, Vector3(x0 + rng.randf() * size, 0.0, z0 + rng.randf() * size)))
 			tuft_colors.append(GRASS[rng.randi() % GRASS.size()].darkened(rng.randf() * 0.15))
 		if rng.randf() < FLOWER_CHANCE:
 			var p := Vector3(x0 + rng.randf() * size, 0.0, z0 + rng.randf() * size)
-			var h := rng.randf_range(0.18, 0.3)
-			stem_spots.append(Transform3D(Basis.IDENTITY.scaled(Vector3(1, h / 0.2, 1)), p + Vector3(0, h * 0.5, 0)))
-			head_spots.append(Transform3D(Basis.IDENTITY, p + Vector3(0, h, 0)))
+			var k := rng.randf_range(0.8, 1.4)
+			var basis := Basis.from_euler(Vector3(0, rng.randf() * TAU, 0)).scaled(Vector3(k, k, k))
+			stem_spots.append(Transform3D(basis, p))
+			head_spots.append(Transform3D(basis, p))
 			head_colors.append(FLOWERS[rng.randi() % FLOWERS.size()])
 		# Boulders sit along every free side of an edge cell.
 		for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
@@ -73,31 +72,28 @@ func build(cells: Dictionary, size: float, seed_value: int) -> void:
 			boulders += 1
 			if rng.randf() < 0.6:
 				# A brass band round the rock, with a bolt and washer on top.
-				strap_spots.append(Transform3D(rock_basis, pos + Vector3(0, ry * 0.15, 0)))
-				bolt_spots.append(Transform3D(Basis.IDENTITY, pos + Vector3(0, ry * 0.95, 0)))
-				washer_spots.append(Transform3D(Basis.IDENTITY, pos + Vector3(0, ry * 0.9, 0)))
+				band_spots.append(Transform3D(rock_basis, pos))
 	tufts = tuft_spots.size()
 	flowers = head_spots.size()
-	_multi("Tufts", _cone(), tuft_spots, tuft_colors, Color(1, 1, 1))
-	_multi("Stems", _stick(0.008, 0.2), stem_spots, [], Color(0.2, 0.5, 0.18))
-	_multi("Flowers", _blob(0.045), head_spots, head_colors, Color(1, 1, 1))
-	_multi("Boulders", _rock(), rock_spots, rock_colors, Color(1, 1, 1), 0.0, 0.9)
-	_multi("Straps", _ring(), strap_spots, [], BRASS, 0.9, 0.3)
-	_multi("Bolts", _stick(0.06, 0.05, 6), bolt_spots, [], BRASS, 0.9, 0.3)
-	_multi("Washers", _stick(0.11, 0.02, 12), washer_spots, [], BRASS, 0.9, 0.3)
+	_multi("Tufts", Models.mesh("tuft", "Tuft"), tuft_spots, tuft_colors, Color(1, 1, 1))
+	_multi("Stems", Models.mesh("flower", "Stem"), stem_spots, [], Color(1, 1, 1), 0.0, 0.8, true)
+	_multi("Middles", Models.mesh("flower", "Middle"), stem_spots, [], Color(1, 1, 1), 0.0, 0.8, true)
+	_multi("Flowers", Models.mesh("flower", "Petals"), head_spots, head_colors, Color(1, 1, 1))
+	_multi("Boulders", Models.mesh("rock", "Rock"), rock_spots, rock_colors, Color(1, 1, 1), 0.0, 0.9)
+	_multi("Bands", Models.mesh("band", "Brass"), band_spots, [], Color(1, 1, 1), 0.0, 0.8, true)
 
 
-func _multi(label: String, mesh: Mesh, spots: Array[Transform3D], colors: Array[Color], base: Color, metal := 0.0, rough := 0.8) -> void:
+func _multi(label: String, mesh: Mesh, spots: Array[Transform3D], colors: Array[Color], base: Color, metal := 0.0, rough := 0.8, keep_material := false) -> void:
 	if spots.is_empty():
 		return
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = base
-	mat.metallic = metal
-	mat.roughness = rough
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	if not colors.is_empty():
-		mat.vertex_color_use_as_albedo = true
-	mesh.material = mat
+	if not keep_material:
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = base
+		mat.metallic = metal
+		mat.roughness = rough
+		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		mat.vertex_color_use_as_albedo = not colors.is_empty()
+		(mesh as ArrayMesh).surface_set_material(0, mat)
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = not colors.is_empty()
@@ -111,54 +107,6 @@ func _multi(label: String, mesh: Mesh, spots: Array[Transform3D], colors: Array[
 	mmi.name = label
 	mmi.multimesh = mm
 	add_child(mmi)
-
-
-func _cone() -> CylinderMesh:
-	var m := CylinderMesh.new()
-	m.top_radius = 0.0
-	m.bottom_radius = 0.045
-	m.height = 0.22
-	m.radial_segments = 5
-	m.rings = 1
-	return m
-
-
-func _stick(radius: float, height: float, sides := 5) -> CylinderMesh:
-	var m := CylinderMesh.new()
-	m.top_radius = radius
-	m.bottom_radius = radius
-	m.height = height
-	m.radial_segments = sides
-	m.rings = 1
-	return m
-
-
-func _blob(radius: float) -> SphereMesh:
-	var m := SphereMesh.new()
-	m.radius = radius
-	m.height = radius * 2.0
-	m.radial_segments = 8
-	m.rings = 4
-	return m
-
-
-func _rock() -> SphereMesh:
-	var m := SphereMesh.new()
-	m.radius = 1.0
-	m.height = 2.0
-	m.radial_segments = 10
-	m.rings = 6
-	return m
-
-
-## A flat ring of radius 1 (scaled to the rock it goes round).
-func _ring() -> TorusMesh:
-	var m := TorusMesh.new()
-	m.inner_radius = 0.92
-	m.outer_radius = 1.08
-	m.rings = 16
-	m.ring_segments = 6
-	return m
 
 
 ## The grass slab: green top, earth sides and underside, one square at a time.
