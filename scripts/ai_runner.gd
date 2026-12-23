@@ -53,6 +53,7 @@ var _roll_left := 0.0
 var _roll_cd := 0.0
 var _roll_dir := 1.0
 var _wall_cd := 0.0
+var _stun_left := 0.0
 var _model: Node3D
 var _progress := START_S
 var _anim: AnimationPlayer
@@ -85,7 +86,7 @@ func roll_cooldown_left() -> float:
 
 ## Starts a roll sideways (`dir` -1 or 1 in the track's z) if the cooldown allows. Returns whether it started.
 func roll(dir: float) -> bool:
-	if _done or is_rolling() or _roll_cd > 0.0:
+	if _done or is_rolling() or _roll_cd > 0.0 or is_stunned():
 		return false
 	_roll_left = ROLL_TIME
 	_roll_cd = brain.roll_cooldown
@@ -104,7 +105,7 @@ func wall_cooldown_left() -> float:
 ## Puts up a wall toward `source` (x, z in the track's frame: which way the balls come from) if the cooldown
 ## allows. Returns the wall, or null.
 func place_wall(source: Vector2) -> Wall:
-	if _done or _wall_cd > 0.0 or source == Vector2.ZERO or not is_inside_tree():
+	if _done or is_stunned() or _wall_cd > 0.0 or source == Vector2.ZERO or not is_inside_tree():
 		return null
 	var s := progress()
 	var dir := (track.tangent_at(s) * source.x + track.normal_at(s) * source.y)
@@ -158,12 +159,25 @@ func reset() -> void:
 	_roll_left = 0.0
 	_roll_cd = 0.0
 	_wall_cd = 0.0
+	_stun_left = 0.0
 	for old in get_tree().get_nodes_in_group("walls") if is_inside_tree() else []:
 		old.queue_free()
 	_tumble()
 	_done = false
 	if _anim != null:
 		_anim.play()
+
+
+## Stunned: it cannot walk, dodge, roll or put up a wall for a moment.
+func is_stunned() -> bool:
+	return _stun_left > 0.0
+
+
+## Stuns it for `seconds` (not on the safe pad, and not while it rolls).
+func stun(seconds: float) -> void:
+	if _done or is_safe() or is_rolling():
+		return
+	_stun_left = maxf(_stun_left, seconds)
 
 
 ## Called by a ball. `impulse` is a velocity that fades over time.
@@ -187,13 +201,14 @@ func _physics_process(delta: float) -> void:
 	_slow = maxf(_slow - SLOW_FADE * delta, 0.0)
 	_roll_cd = maxf(_roll_cd - delta, 0.0)
 	_wall_cd = maxf(_wall_cd - delta, 0.0)
+	_stun_left = maxf(_stun_left - delta, 0.0)
 	_roll_left = maxf(_roll_left - delta, 0.0)
 	var factor := 1.0
 	var lateral := 0.0
 	# The gap it can walk through ahead: the track less its edges and any barrier on the path.
 	var band := track.free_band(s, LOOKAHEAD)
 	var z_now := _local(global_position, s).z
-	if brain_enabled and _knock.length() < STUN_LIMIT:
+	if brain_enabled and _knock.length() < STUN_LIMIT and not is_stunned():
 		brain.edge_z = maxf(track.half_width_at(s) - 0.5, 0.5)
 		brain.edge_lo = band.x
 		brain.edge_hi = band.y
@@ -214,6 +229,14 @@ func _physics_process(delta: float) -> void:
 		lateral = 0.0 if at_edge else _roll_dir * ROLL_SPEED
 	_tumble()
 	factor *= 1.0 - _slow
+	if is_stunned():
+		factor = 0.0
+		lateral = 0.0
+	elif not is_safe():
+		for fire: Fire in get_tree().get_nodes_in_group("fires"):
+			if fire.covers(global_position):
+				factor *= 1.0 - Fire.SLOW
+				break
 	if _anim != null:
 		_anim.speed_scale = factor
 	var fall := velocity.y - GRAVITY * delta
@@ -268,5 +291,5 @@ func _visible_balls(s: float) -> Array:
 		var land := shell.landing()
 		var spot := _local(land.pos + Vector3(0, STAND_HEIGHT, 0), s)
 		list.append({"id": shell.get_instance_id(), "blast": true, "pos": spot, "vel": Vector3.ZERO,
-			"t": land.time, "radius": Shell.RADIUS})
+			"t": land.time, "radius": Shell.REACH})
 	return list

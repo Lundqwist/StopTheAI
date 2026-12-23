@@ -85,6 +85,7 @@ static func _glow(color: Color, additive := true, soft := false) -> StandardMate
 static func explosion(parent: Node, pos: Vector3, color := Color(1.0, 0.55, 0.15), size := 1.0) -> Node3D:
 	var holder := Node3D.new()
 	holder.name = "Explosion"
+	holder.add_to_group("explosions")
 	parent.add_child(holder)
 	holder.global_position = pos
 

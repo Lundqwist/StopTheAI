@@ -47,7 +47,7 @@ func run(t) -> void:
 	await t.physics_frame
 
 	# The blast throws the AI away from the centre inside the radius, and leaves it alone outside.
-	for case in [["inside", 1.0, true], ["outside", 2.4, false]]:
+	for case in [["inside", 1.0, true], ["outside", 3.6, false]]:
 		main = await _make_main(t)
 		runner = main.get_node("AIRunner")
 		runner.brain_enabled = false
@@ -169,5 +169,68 @@ func run(t) -> void:
 	key.pressed = true
 	main._unhandled_input(key)
 	t.check(main.get_node("CannonPlacer").selected_kind == "mortar", "key 3 chooses the mortar")
+	main.queue_free()
+	await t.physics_frame
+
+	# The blast stuns, leaves fire that slows, breaks into bomblets, and a marker shows where it lands.
+	main = await _make_main(t)
+	runner = main.get_node("AIRunner")
+	runner.brain_enabled = false
+	runner.place_at_progress(10.0)
+	var centre2 := runner.global_position + Vector3(-1.0, -0.5, 0)
+	_shell(main, centre2).explode()
+	await t.physics_frame
+	t.check(runner.is_stunned(), "the big blast stuns the AI")
+	t.check(main.find_children("Fire", "", false, false).size() == 1, "the blast leaves a fire")
+	var fire: Fire = main.find_child("Fire", false, false)
+	t.check(fire.covers(centre2) and not fire.covers(centre2 + Vector3(Fire.RADIUS + 0.2, 0, 0)), "the fire covers its circle")
+	# Bomblets: three more blasts follow the big one.
+	await t.root.get_tree().create_timer(0.6).timeout
+	var effects: int = t.root.get_tree().get_nodes_in_group("explosions").size()
+	t.check(effects >= 1 + Shell.BOMBLETS, "three bomblets follow the big blast (%d explosions)" % effects)
+	var stunned_at := runner.global_position
+	for i in 12:
+		await t.physics_frame
+	t.check(runner.is_stunned() or runner.global_position.distance_to(stunned_at) < 2.5, "a stunned AI does not run off")
+	# Stun wears off.
+	for i in 40:
+		await t.physics_frame
+	t.check(not runner.is_stunned(), "the stun wears off")
+	main.queue_free()
+	await t.physics_frame
+
+	# Fire slows the AI while it stands in it, and burns out.
+	main = await _make_main(t)
+	runner = main.get_node("AIRunner")
+	runner.brain_enabled = false
+	runner.place_at_progress(8.0)
+	var fire_start := runner.global_position
+	for i in 30:
+		await t.physics_frame
+	var free_run := runner.global_position.distance_to(fire_start)
+	runner.place_at_progress(8.0)
+	var patch := Fire.start(main, Vector3(runner.global_position.x + 1.0, 0.0, runner.global_position.z))
+	fire_start = runner.global_position
+	for i in 30:
+		await t.physics_frame
+	var burning_run := runner.global_position.distance_to(fire_start)
+	t.check(burning_run < free_run * 0.85, "fire slows the AI (%.2f m against %.2f m)" % [burning_run, free_run])
+	patch.age = Fire.LIFETIME
+	await t.physics_frame
+	await t.physics_frame
+	t.check(not is_instance_valid(patch) or patch.is_queued_for_deletion(), "the fire burns out")
+	main.queue_free()
+	await t.physics_frame
+
+	# The marker shows where the shell lands and goes away with it.
+	main = await _make_main(t)
+	var lobbed := _shell(main, Vector3(0, 0.9, 5), Cannon.aim_velocity_in_time(Vector3(0, 0.9, 5), Vector3(1.0, 0.0, 0.0), 0.9, Vector3(0, -9.8, 0)))
+	lobbed.show_marker()
+	var marker: Node3D = main.find_child("Marker", false, false)
+	t.check(marker != null and absf(marker.global_position.x - 1.0) < 0.1 and absf(marker.global_position.z) < 0.1, "a marker shows where the shell lands")
+	lobbed.explode()
+	await t.physics_frame
+	await t.physics_frame
+	t.check(not is_instance_valid(marker) or marker.is_queued_for_deletion(), "and goes away when the shell does")
 	main.queue_free()
 	await t.physics_frame
