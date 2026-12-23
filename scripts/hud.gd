@@ -10,7 +10,13 @@ signal kind_chosen(kind: String)
 
 var _tool_buttons := {}
 
-const HINT_RUN := "Mouse: look     W A S D: move     Q / E: down / up     Shift: fast     Tab: free the mouse     Esc: pause"
+## How long the level name stays on screen in the build phase, and how long it takes to fade.
+const LEVEL_BANNER_TIME := 3.0
+const BANNER_FADE := 0.6
+
+var _banner_id := 0
+
+const HINT_RUN := "Mouse: look round the AI     W / S: zoom     A / D: turn     Q / E: tilt     F: free camera     Tab: free the mouse     Esc: pause"
 const HINT_BUILD := "Left click: place a cannon or drag one to move it     Right click: remove     Space: start the run"
 
 
@@ -52,7 +58,7 @@ func show_build(active: bool, level_text := "") -> void:
 	%ToolsPanel.visible = active
 	%Hint.text = HINT_BUILD if active else HINT_RUN
 	if active:
-		show_banner(level_text)
+		show_banner(level_text, LEVEL_BANNER_TIME)
 	else:
 		hide_banner()
 
@@ -70,12 +76,27 @@ func show_level(index: int, level_name: String) -> void:
 	%Level.text = "Level %d: %s" % [index + 1, level_name]
 
 
-func show_banner(text: String) -> void:
+## Shows the banner. With `seconds` above 0 it fades away after that long (so it does not stay over the cannon areas).
+func show_banner(text: String, seconds := 0.0) -> void:
+	_banner_id += 1
 	%Banner.text = text
 	%Banner.visible = true
 	%BannerPanel.visible = true
+	%BannerPanel.modulate.a = 1.0
+	if seconds > 0.0:
+		var id := _banner_id
+		await get_tree().create_timer(seconds).timeout
+		if id != _banner_id or not is_inside_tree():
+			return
+		var tween := create_tween()
+		tween.tween_property(%BannerPanel, "modulate:a", 0.0, BANNER_FADE)
+		await tween.finished
+		if id == _banner_id:
+			hide_banner()
 
 
 func hide_banner() -> void:
+	_banner_id += 1
+	%BannerPanel.modulate.a = 1.0
 	%Banner.visible = false
 	%BannerPanel.visible = false

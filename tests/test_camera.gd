@@ -38,12 +38,32 @@ func run(t) -> void:
 
 	# Start: the camera flies behind the start pad and looks down the track; the mouse is captured.
 	main.start_run()
-	t.check(cam.mode == GameCamera.Mode.FREE and cam.wants_capture(), "run: free camera with a captured mouse")
+	t.check(cam.mode == GameCamera.Mode.FOLLOW and cam.wants_capture(), "run: the camera follows the AI with a captured mouse")
 	t.check(cam.is_transitioning(), "it flies there, it does not jump")
 	cam.snap()
 	t.check(not cam.is_transitioning(), "snap ends the flight")
 	var to_runner := (runner.global_position - cam.global_position).normalized()
-	t.check(cam.global_position.y > 3.0 and (-cam.global_transform.basis.z).dot(to_runner) > 0.5, "it is above and behind the runner, looking at it")
+	t.check(cam.global_position.y > 2.0 and (-cam.global_transform.basis.z).dot(to_runner) > 0.5, "it is above and behind the runner, looking at it")
+	t.check(absf(cam.global_position.distance_to(runner.global_position + Vector3(0, GameCamera.FOLLOW_FOCUS, 0)) - GameCamera.FOLLOW_DISTANCE) < 0.05, "it keeps its distance from the runner")
+	# It follows: when the AI moves, the camera moves with it.
+	var pos_before := cam.global_position
+	runner.global_position += Vector3(4, 0, 0)
+	for i in 120:
+		await t.process_frame
+	t.check(cam.global_position.distance_to(pos_before) > 3.0, "when the AI walks on, the camera follows")
+	t.check(cam.global_position.distance_to(runner.global_position + Vector3(0, GameCamera.FOLLOW_FOCUS, 0)) < GameCamera.FOLLOW_DISTANCE + 0.5, "and stays near it")
+	# The mouse swings the view round the AI, it does not leave it.
+	var pos0 := cam.global_position
+	cam.look(Vector2(200.0, 0.0))
+	t.check(cam.global_position.distance_to(pos0) > 1.0, "the mouse swings the camera round the AI")
+	t.check(absf(cam.global_position.distance_to(cam._focus) - GameCamera.FOLLOW_DISTANCE) < 0.1, "at the same distance")
+	# F switches to the free camera, F again back to following.
+	var f := InputEventKey.new()
+	f.keycode = KEY_F
+	f.pressed = true
+	cam._unhandled_input(f)
+	t.check(cam.mode == GameCamera.Mode.FREE, "F gives a free camera")
+	cam.snap()
 
 	# Looking: the mouse turns the view, pitch is limited.
 	var yaw0 := cam.yaw
@@ -95,6 +115,9 @@ func run(t) -> void:
 	t.check(t.paused and not cam.wants_capture(), "pause: the mouse is free")
 	main.toggle_pause()
 	t.check(not t.paused and cam.wants_capture(), "resume: the mouse is captured again")
+
+	cam._unhandled_input(f)
+	t.check(cam.mode == GameCamera.Mode.FOLLOW, "F again follows the AI")
 
 	# Back to building: top view, mouse free.
 	main._enter_build()

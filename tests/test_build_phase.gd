@@ -28,22 +28,22 @@ func run(t) -> void:
 	t.check(runner.global_position.distance_to(before) < 0.01, "the AI waits on the pad")
 
 	# Place, pick up and move cannons.
-	var a := placer.place_at(Vector3(0, 0.6, 4))
-	var b := placer.place_at(Vector3(4, 0.6, 4))
+	var a := placer.place_at(Vector3(0, 0.3, 4))
+	var b := placer.place_at(Vector3(4, 0.3, 4))
 	t.check(a != null and b != null, "cannons can be placed in the build phase")
-	t.check(placer.cannon_near(Vector3(0.3, 0.6, 4.2)) == a, "a cannon can be picked up by clicking near it")
-	t.check(placer.cannon_near(Vector3(-6, 0.6, 4)) == null, "nothing to pick up away from the cannons")
-	t.check(placer.move_cannon(a, Vector3(-4, 0.6, -4)) and a.global_position.is_equal_approx(Vector3(-4, 0.6, -4.0)), "a cannon can be moved to another spot")
-	t.check(not placer.move_cannon(a, Vector3(0, 0.6, 0)) and a.global_position.is_equal_approx(Vector3(-4, 0.6, -4.0)), "not onto the track: it stays where it was")
-	t.check(not placer.move_cannon(a, Vector3(4.5, 0.6, 4)) and a.global_position.is_equal_approx(Vector3(-4, 0.6, -4.0)), "not on top of another cannon")
-	t.check(placer.move_cannon(a, Vector3(-3.5, 0.6, -4)), "a small move beside its own old spot is fine")
+	t.check(placer.cannon_near(Vector3(0.3, 0.3, 4.2)) == a, "a cannon can be picked up by clicking near it")
+	t.check(placer.cannon_near(Vector3(-6, 0.3, 4)) == null, "nothing to pick up away from the cannons")
+	t.check(placer.move_cannon(a, Vector3(-4, 0.3, -4)) and a.global_position.is_equal_approx(Vector3(-4, 0.3, -4.0)), "a cannon can be moved to another spot")
+	t.check(not placer.move_cannon(a, Vector3(0, 0.3, 0)) and a.global_position.is_equal_approx(Vector3(-4, 0.3, -4.0)), "not onto the track: it stays where it was")
+	t.check(not placer.move_cannon(a, Vector3(4.5, 0.3, 4)) and a.global_position.is_equal_approx(Vector3(-4, 0.3, -4.0)), "not on top of another cannon")
+	t.check(placer.move_cannon(a, Vector3(-3.5, 0.3, -4)), "a small move beside its own old spot is fine")
 
 	# Start: the run begins and the cannons are locked.
 	start.pressed.emit()
 	t.check(not main.building and placer.locked and not runner.hold and not start.visible, "Start begins the run")
-	t.check(placer.place_at(Vector3(-8, 0.6, 4)) == null, "no new cannons during the run")
-	t.check(not placer.remove_near(Vector3(4, 0.6, 4)) and placer.positions().size() == 2, "no removing during the run")
-	t.check(not placer.move_cannon(b, Vector3(6, 0.6, 4)) and b.global_position.is_equal_approx(Vector3(4, 0.6, 4)), "no moving during the run")
+	t.check(placer.place_at(Vector3(-8, 0.3, 4)) == null, "no new cannons during the run")
+	t.check(not placer.remove_near(Vector3(4, 0.3, 4)) and placer.positions().size() == 2, "no removing during the run")
+	t.check(not placer.move_cannon(b, Vector3(6, 0.3, 4)) and b.global_position.is_equal_approx(Vector3(4, 0.3, 4)), "no moving during the run")
 	var x0 := runner.global_position.x
 	for i in 30:
 		await t.physics_frame

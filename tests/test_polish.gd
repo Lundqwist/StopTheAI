@@ -45,6 +45,26 @@ func run(t) -> void:
 	t.check(cam.h_offset == 0.0 and cam.v_offset == 0.0, "a hit does not shake the camera")
 	t.check(not main.has_method("shake"), "the game has no screen shake")
 
+	# Cannons rest on the ground, balls leave no trail, and the level banner fades away.
+	for kind in ["normal", "gun", "mortar"]:
+		var grounded: Cannon = load("res://scenes/cannon.tscn").instantiate()
+		grounded.kind = kind
+		main.add_child(grounded)
+		grounded.global_position = Vector3(0, CannonPlacer.CANNON_Y, 12)
+		var low := INF
+		for mi: MeshInstance3D in grounded.find_children("*", "MeshInstance3D", true, false):
+			low = minf(low, (mi.global_transform * mi.get_aabb()).position.y)
+		t.check(absf(low) < 0.06, "a %s cannon sits on the ground (lowest point %.2f)" % [kind, low])
+		grounded.queue_free()
+	var ball: Ball = load("res://scenes/ball.tscn").instantiate()
+	main.add_child(ball)
+	t.check(ball.find_child("Trail", true, false) == null, "balls have no trail")
+	ball.queue_free()
+	main.hud.show_banner("Level test", 0.1)
+	t.check(main.hud.get_node("%BannerPanel").visible, "the banner shows")
+	await t.root.get_tree().create_timer(1.1).timeout
+	t.check(not main.hud.get_node("%BannerPanel").visible, "and fades away after a moment")
+
 	# Firing a cannon and a hit spawn effects.
 	var cannon: Cannon = load("res://scenes/cannon.tscn").instantiate()
 	main.add_child(cannon)
