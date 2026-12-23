@@ -5,7 +5,7 @@ extends RefCounted
 func _make_main(t) -> Node3D:
 	var main: Node3D = load("res://scenes/main.tscn").instantiate()
 	main.save_path = ""
-	main.level_wait = 0.0
+	main.skip_build_phase = true
 	main.round_pause = 0.1
 	t.root.add_child(main)
 	await t.physics_frame

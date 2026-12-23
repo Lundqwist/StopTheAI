@@ -9,10 +9,16 @@ const CANNON_Y := 0.6
 const REMOVE_RADIUS := 0.9
 const GROUND := Plane(Vector3.UP, 0.0)
 
+## While true nothing can be placed, moved or removed (the run is on).
+var locked := false
+
 ## The track the cannons are placed beside, and how many may be placed.
 var track: TrackDef = Levels.track(0)
 var max_cannons := PlacementRules.MAX_CANNONS
 
+## A cannon picked up with the mouse, and where it came from.
+var _dragged: Cannon
+var _drag_from := Vector3.ZERO
 var _ghost: MeshInstance3D
 var _ghost_mat: StandardMaterial3D
 
@@ -31,38 +37,78 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	var pos = _mouse_ground()
-	_ghost.visible = pos != null
-	if pos == null:
+	_ghost.visible = pos != null and not locked
+	if pos == null or locked:
 		return
 	pos.y = CANNON_Y
+	if _dragged != null:
+		# The picked-up cannon follows the mouse; the ghost shows whether it may be dropped here.
+		_dragged.global_position = pos
 	_ghost.global_position = pos
-	var ok := PlacementRules.can_place(pos, positions(), max_cannons, track)
+	var ok := PlacementRules.can_place(pos, positions(_dragged), max_cannons, track)
 	_ghost_mat.albedo_color = Color(0.2, 1.0, 0.3, 0.5) if ok else Color(1.0, 0.2, 0.2, 0.5)
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not (event is InputEventMouseButton and event.pressed):
+	if locked or not (event is InputEventMouseButton):
 		return
 	var pos = _mouse_ground()
-	if pos == null:
+	if event.button_index == MOUSE_BUTTON_LEFT and not event.pressed and _dragged != null:
+		var dropped := _dragged
+		_dragged = null
+		var target: Vector3 = pos if pos != null else _drag_from
+		if not move_cannon(dropped, target):
+			dropped.global_position = _drag_from
+		return
+	if not event.pressed or pos == null:
 		return
 	if event.button_index == MOUSE_BUTTON_LEFT:
-		place_at(pos)
+		var held := cannon_near(pos)
+		if held != null:
+			_dragged = held
+			_drag_from = held.global_position
+		else:
+			place_at(pos)
 	elif event.button_index == MOUSE_BUTTON_RIGHT:
 		remove_near(pos)
 
 
-func positions() -> Array:
+## The positions of the cannons placed, leaving out `ignore`.
+func positions(ignore: Node3D = null) -> Array:
 	var list := []
 	for c in get_tree().get_nodes_in_group("cannons"):
-		list.append(c.global_position)
+		if c != ignore:
+			list.append(c.global_position)
 	return list
+
+
+## The cannon closest to `pos` if one is within reach, else null.
+func cannon_near(pos: Vector3) -> Cannon:
+	var best: Cannon = null
+	var best_dist := REMOVE_RADIUS
+	for c in get_tree().get_nodes_in_group("cannons"):
+		var d := Vector2(c.global_position.x - pos.x, c.global_position.z - pos.z).length()
+		if d <= best_dist:
+			best = c
+			best_dist = d
+	return best
+
+
+## Moves a placed cannon to `pos` if the rules allow it there (counting the others, not itself).
+func move_cannon(cannon: Cannon, pos: Vector3) -> bool:
+	pos.y = CANNON_Y
+	if locked or not PlacementRules.can_place(pos, positions(cannon), max_cannons, track):
+		return false
+	cannon.global_position = pos
+	Sfx.play(self, "place")
+	cannons_changed.emit()
+	return true
 
 
 ## Places a cannon if the rules allow it. Returns the cannon, or null.
 func place_at(pos: Vector3) -> Cannon:
 	pos.y = CANNON_Y
-	if not PlacementRules.can_place(pos, positions(), max_cannons, track):
+	if locked or not PlacementRules.can_place(pos, positions(), max_cannons, track):
 		return null
 	var cannon: Cannon = CANNON_SCENE.instantiate()
 	get_parent().add_child(cannon)
@@ -74,6 +120,7 @@ func place_at(pos: Vector3) -> Cannon:
 
 ## Removes every cannon, for a new level.
 func clear_all() -> void:
+	_dragged = null
 	for c in get_tree().get_nodes_in_group("cannons"):
 		c.remove_from_group("cannons")
 		c.queue_free()
@@ -82,14 +129,8 @@ func clear_all() -> void:
 
 ## Removes the cannon closest to `pos` if one is within reach. Returns true if one was removed.
 func remove_near(pos: Vector3) -> bool:
-	var best: Node3D = null
-	var best_dist := REMOVE_RADIUS
-	for c in get_tree().get_nodes_in_group("cannons"):
-		var d := Vector2(c.global_position.x - pos.x, c.global_position.z - pos.z).length()
-		if d <= best_dist:
-			best = c
-			best_dist = d
-	if best == null:
+	var best := cannon_near(pos)
+	if locked or best == null:
 		return false
 	best.remove_from_group("cannons")
 	best.queue_free()

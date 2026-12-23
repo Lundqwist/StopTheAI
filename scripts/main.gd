@@ -19,8 +19,10 @@ var level_index := 0
 var track: TrackDef
 ## Cannons earned in this run: one for every time the AI got across.
 var extra_cannons := 0
-## Seconds the AI waits on the pad after a level change, for the player to place cannons.
-var level_wait := 6.0
+## Tests (and nothing else) set this before the scene starts: no build phase, the run is on at once.
+var skip_build_phase := false
+## True while the player places and moves cannons before a run; the AI waits on the pad.
+var building := false
 
 var _trauma := 0.0
 ## The level to go to after the round in progress, or -1.
@@ -47,7 +49,30 @@ func _ready() -> void:
 	pause_menu.resume_requested.connect(toggle_pause)
 	pause_menu.main_menu_requested.connect(_go_to_menu)
 	pause_menu.quit_requested.connect(func(): get_tree().quit())
+	hud.start_pressed.connect(start_run)
 	load_level(0)
+	_enter_build()
+
+
+## The build phase: the AI waits on the pad, cannons can be placed, moved and removed, Start begins the run.
+func _enter_build() -> void:
+	runner.reset()
+	if skip_build_phase:
+		start_run()
+		return
+	building = true
+	placer.locked = false
+	runner.hold = true
+	hud.show_build(true, "Level %d: %s" % [level_index + 1, track.level_name])
+
+
+## Ends the build phase: the cannons are locked and the AI starts walking.
+func start_run() -> void:
+	building = false
+	placer.locked = not skip_build_phase
+	runner.hold = false
+	hud.show_build(false)
+	runner.reset()
 
 
 ## How many cannons the player may place now: the start number plus one for every time the AI got across.
@@ -96,6 +121,11 @@ func shake(amount: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if building and not get_tree().paused and (event.is_action_pressed("ui_accept") \
+			or (event is InputEventKey and event.pressed and event.keycode == KEY_SPACE)):
+		start_run()
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed("ui_cancel"):
 		toggle_pause()
 		get_viewport().set_input_as_handled()
@@ -140,20 +170,19 @@ func _end_round(message: String) -> void:
 	for ball in get_tree().get_nodes_in_group("balls"):
 		ball.queue_free()
 	hud.hide_banner()
-	if score.batch_done() and not await _ask_to_continue():
+	var batch_done := score.batch_done()
+	if batch_done and not await _ask_to_continue():
 		return
 	if _next_level >= 0:
 		var next := _next_level
 		_next_level = -1
 		load_level(next)
-		hud.show_banner("Level %d: %s - place your cannons" % [next + 1, Levels.level_name(next)])
-		runner.hold = true
-		await get_tree().create_timer(level_wait).timeout
-		if not is_inside_tree():
-			return
-		runner.hold = false
-		hud.hide_banner()
-	runner.reset()
+		_enter_build()
+	elif batch_done:
+		# Ten more rounds: the cannons stay and can be moved first.
+		_enter_build()
+	else:
+		runner.reset()
 	_refresh_hud()
 
 
