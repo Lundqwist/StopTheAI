@@ -92,10 +92,10 @@ func reset() -> void:
 
 
 ## Called by a ball. `impulse` is a velocity that fades over time.
-func hit(impulse: Vector3, ball_id: int = -1) -> void:
+func hit(impulse: Vector3, ball_id: int = -1, weight := 1.0) -> void:
 	if _done or is_safe():
 		return
-	brain.record_hit(_local(global_position, progress()), ball_id)
+	brain.record_hit(_local(global_position, progress()), ball_id, weight)
 	hit_received.emit()
 	_knock += Vector3(impulse.x, 0.0, impulse.z)
 

@@ -9,6 +9,8 @@ const ZONE_NEAR := 0.5
 const ZONE_FAR := 4.0
 ## Keep this far from both ends of the track.
 const END_MARGIN := 0.5
+## The first level (0 is level 1) on which a special kind of cannon is given, one of each for the rest of the run.
+const SPECIAL_UNLOCK_LEVEL := {"gun": 1, "mortar": 2}
 ## Smallest distance between two cannons.
 const MIN_SPACING := 1.2
 
@@ -23,6 +25,11 @@ static func in_zone(pos: Vector3, track: TrackDef = null) -> bool:
 	var away := absf(p.y)
 	return away >= edge + ZONE_NEAR and away <= edge + ZONE_FAR \
 		and p.x >= END_MARGIN and p.x <= track.length() - END_MARGIN
+
+
+## How many cannons of a special kind the player gets once `reached_level` is the highest level reached.
+static func special_limit(kind: String, reached_level: int) -> int:
+	return 1 if SPECIAL_UNLOCK_LEVEL.has(kind) and reached_level >= SPECIAL_UNLOCK_LEVEL[kind] else 0
 
 
 ## `existing` holds the positions of the cannons already placed.

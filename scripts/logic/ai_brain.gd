@@ -146,11 +146,12 @@ func record_shot(ball_vel: Vector3, ball_pos: Vector3, ai_pos: Vector3, _ai_vel:
 	lead_bias = lerpf(lead_bias, imp.x - ai_pos.x, LEAD_RATE)
 
 
-func record_hit(ai_pos: Vector3, ball_id: int = -1) -> void:
+## `weight` is how much this hit teaches: 1 for a normal ball, less for the small shots of a machine gun.
+func record_hit(ai_pos: Vector3, ball_id: int = -1, weight := 1.0) -> void:
 	hits += 1
-	danger[_bin(ai_pos.x)] += 1.0
-	dodge_margin = minf(dodge_margin + MARGIN_STEP, MARGIN_CAP)
-	reaction_time = minf(reaction_time + REACTION_STEP, REACTION_CAP)
+	danger[_bin(ai_pos.x)] += weight
+	dodge_margin = minf(dodge_margin + MARGIN_STEP * weight, MARGIN_CAP)
+	reaction_time = minf(reaction_time + REACTION_STEP * weight, REACTION_CAP)
 	_threats.erase(ball_id)
 
 

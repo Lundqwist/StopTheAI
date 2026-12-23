@@ -3,6 +3,8 @@ extends Node3D
 ## Lets the player place cannons with the left mouse button and remove them with the right one.
 
 signal cannons_changed
+## The kind of cannon the next click places has changed.
+signal kind_changed
 
 const CANNON_SCENE := preload("res://scenes/cannon.tscn")
 const CANNON_Y := 0.6
@@ -14,7 +16,11 @@ var locked := false
 
 ## The track the cannons are placed beside, and how many may be placed.
 var track: TrackDef = Levels.track(0)
+## How many normal cannons may be placed, and how many of each special kind (0 while not unlocked).
 var max_cannons := PlacementRules.MAX_CANNONS
+var special_limits := {}
+## The kind a click places.
+var selected_kind := "normal"
 
 ## A cannon picked up with the mouse, and where it came from.
 var _dragged: Cannon
@@ -45,7 +51,7 @@ func _process(_delta: float) -> void:
 		# The picked-up cannon follows the mouse; the ghost shows whether it may be dropped here.
 		_dragged.global_position = pos
 	_ghost.global_position = pos
-	var ok := PlacementRules.can_place(pos, positions(_dragged), max_cannons, track)
+	var ok := _can_place(pos, _dragged, _dragged.kind if _dragged != null else selected_kind)
 	_ghost_mat.albedo_color = Color(0.2, 1.0, 0.3, 0.5) if ok else Color(1.0, 0.2, 0.2, 0.5)
 
 
@@ -73,6 +79,38 @@ func _unhandled_input(event: InputEvent) -> void:
 		remove_near(pos)
 
 
+## How many cannons of a kind are placed, and how many may be.
+func count_of(kind: String) -> int:
+	var n := 0
+	for c in get_tree().get_nodes_in_group("cannons"):
+		if c.kind == kind:
+			n += 1
+	return n
+
+
+func limit_of(kind: String) -> int:
+	return max_cannons if kind == "normal" else int(special_limits.get(kind, 0))
+
+
+## Chooses what a click places. Returns false for a kind that is not available (yet).
+func select_kind(kind: String) -> bool:
+	if not Cannon.KINDS.has(kind) or limit_of(kind) <= 0:
+		return false
+	selected_kind = kind
+	kind_changed.emit()
+	return true
+
+
+## The rules for a spot: the kind's own limit (not counting `ignore`, a cannon being moved), and the zone,
+## spacing and track rules that all kinds share.
+func _can_place(pos: Vector3, ignore: Node3D, kind: String) -> bool:
+	var others := 0
+	for c in get_tree().get_nodes_in_group("cannons"):
+		if c != ignore and c.kind == kind:
+			others += 1
+	return others < limit_of(kind) and PlacementRules.can_place(pos, positions(ignore), 1000, track)
+
+
 ## The positions of the cannons placed, leaving out `ignore`.
 func positions(ignore: Node3D = null) -> Array:
 	var list := []
@@ -97,7 +135,7 @@ func cannon_near(pos: Vector3) -> Cannon:
 ## Moves a placed cannon to `pos` if the rules allow it there (counting the others, not itself).
 func move_cannon(cannon: Cannon, pos: Vector3) -> bool:
 	pos.y = CANNON_Y
-	if locked or not PlacementRules.can_place(pos, positions(cannon), max_cannons, track):
+	if locked or not _can_place(pos, cannon, cannon.kind):
 		return false
 	cannon.global_position = pos
 	Sfx.play(self, "place")
@@ -105,12 +143,15 @@ func move_cannon(cannon: Cannon, pos: Vector3) -> bool:
 	return true
 
 
-## Places a cannon if the rules allow it. Returns the cannon, or null.
-func place_at(pos: Vector3) -> Cannon:
+## Places a cannon of `kind` (the selected one when empty) if the rules allow it. Returns the cannon, or null.
+func place_at(pos: Vector3, kind := "") -> Cannon:
 	pos.y = CANNON_Y
-	if locked or not PlacementRules.can_place(pos, positions(), max_cannons, track):
+	if kind.is_empty():
+		kind = selected_kind
+	if locked or not _can_place(pos, null, kind):
 		return null
 	var cannon: Cannon = CANNON_SCENE.instantiate()
+	cannon.kind = kind
 	get_parent().add_child(cannon)
 	cannon.global_position = pos
 	Sfx.play(self, "place")
@@ -121,6 +162,8 @@ func place_at(pos: Vector3) -> Cannon:
 ## Removes every cannon, for a new level.
 func clear_all() -> void:
 	_dragged = null
+	if limit_of(selected_kind) <= 0:
+		selected_kind = "normal"
 	for c in get_tree().get_nodes_in_group("cannons"):
 		c.remove_from_group("cannons")
 		c.queue_free()
