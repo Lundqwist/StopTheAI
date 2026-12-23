@@ -17,6 +17,9 @@ const GRAVITY := 20.0
 const FALL_LIMIT_Y := -3.0
 ## How fast knockback fades, per second.
 const KNOCK_DECAY := 3.0
+## Slowing hits (the machine gun) add up to at most this much of the walking speed, and fade this much per second.
+const SLOW_MAX := 0.8
+const SLOW_FADE := 0.8
 ## While knocked back harder than this the runner cannot steer.
 const STUN_LIMIT := 0.5
 const LATERAL_SPEED := 3.0
@@ -34,6 +37,7 @@ var hold := false
 var brain := AIBrain.new(randi())
 var _done := false
 var _knock := Vector3.ZERO
+var _slow := 0.0
 var _progress := START_S
 var _anim: AnimationPlayer
 
@@ -86,18 +90,21 @@ func place_at_progress(s: float) -> void:
 func reset() -> void:
 	place_at_progress(START_S)
 	_knock = Vector3.ZERO
+	_slow = 0.0
 	_done = false
 	if _anim != null:
 		_anim.play()
 
 
 ## Called by a ball. `impulse` is a velocity that fades over time.
-func hit(impulse: Vector3, ball_id: int = -1, weight := 1.0) -> void:
+## `slow` takes that much of the walking speed away; hits add up (to SLOW_MAX) and fade.
+func hit(impulse: Vector3, ball_id: int = -1, weight := 1.0, slow := 0.0) -> void:
 	if _done or is_safe():
 		return
 	brain.record_hit(_local(global_position, progress()), ball_id, weight)
 	hit_received.emit()
 	_knock += Vector3(impulse.x, 0.0, impulse.z)
+	_slow = minf(_slow + slow, SLOW_MAX)
 
 
 func _physics_process(delta: float) -> void:
@@ -107,6 +114,7 @@ func _physics_process(delta: float) -> void:
 	var along := track.tangent_at(s)
 	var side := track.normal_at(s)
 	_knock = _knock.move_toward(Vector3.ZERO, KNOCK_DECAY * _knock.length() * delta)
+	_slow = maxf(_slow - SLOW_FADE * delta, 0.0)
 	var factor := 1.0
 	var lateral := 0.0
 	if brain_enabled and _knock.length() < STUN_LIMIT:
@@ -115,6 +123,7 @@ func _physics_process(delta: float) -> void:
 		var d := brain.decide(here, _visible_balls(s))
 		factor = d.x
 		lateral = clampf((d.y - here.z) * 6.0, -LATERAL_SPEED, LATERAL_SPEED)
+	factor *= 1.0 - _slow
 	if _anim != null:
 		_anim.speed_scale = factor
 	var fall := velocity.y - GRAVITY * delta

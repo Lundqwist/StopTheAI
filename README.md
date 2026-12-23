@@ -32,6 +32,10 @@ godot --headless --path . --import
 
 The game is stand-alone: no login, no network and no helper program. The main menu shows the top 10 runs on this computer (date, score, rounds and difficulty), kept in `highscores.cfg` in the game's user folder. When a run ends with Done the score is added if it makes the list; a score of 0 or less never does. The list logic is in `scripts/logic/highscores.gd`.
 
+## Cannons
+
+The normal cannon knocks the AI off. The machine gun (from level 2) never pushes: each hit only slows the AI's walking, hits add up to at most 80% and fade over about a second, so a steady stream of fire slows it a lot. The mortar (from level 3) throws slow shells with an area knock-off.
+
 ## Difficulty
 
 The main menu has a difficulty slider from 1 to 10 (kept for next time). The points for knocking the AI off (100) and the penalty for letting it across (-50) are multiplied by x1.0 at difficulty 1 up to x5.0 at difficulty 10 in equal steps, and the AI starts the run more careful (up to half way to its caps) and learns up to twice as much from every hit. The highscore list shows ", difficulty N" after the rounds for scores above 1. The scale is in `scripts/logic/difficulty.gd`; the AI's part is `AIBrain.set_difficulty`.
