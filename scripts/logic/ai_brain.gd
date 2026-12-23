@@ -62,7 +62,14 @@ var gravity_y := -9.8 * 0.3
 var span_min := X_MIN
 var span_max := X_MAX
 ## How far from the middle line it may go; the runner sets it from the track width.
-var edge_z := EDGE_Z
+var edge_z := EDGE_Z:
+	set(value):
+		edge_z = value
+		edge_lo = -value
+		edge_hi = value
+## The sideways range it may dodge in (the runner sets it from the gap between barriers).
+var edge_lo := -EDGE_Z
+var edge_hi := EDGE_Z
 
 ## What it relaxes back to after dodges; higher difficulty raises this (see set_difficulty).
 var margin_floor := MARGIN_START
@@ -195,7 +202,7 @@ func decide(ai_pos: Vector3, balls: Array) -> Vector2:
 	var best_score := -INF
 	for f: float in SPEED_OPTIONS:
 		for dz: float in SIDE_OPTIONS:
-			var zt := clampf(ai_pos.z + dz, -edge_z, edge_z)
+			var zt := clampf(ai_pos.z + dz, edge_lo, edge_hi)
 			var clear := _clearance(ai_pos, f, zt, live, horizon + HORIZON_EXTRA, live_blasts)
 			var score := minf(clear, CLEARANCE_CAP) - 0.04 * absf(f - base) - 0.02 * absf(zt - ai_pos.z) \
 				+ 0.02 * signf(lead_bias) * (base - f) + _rng.randf() * 0.001
@@ -218,10 +225,10 @@ func wants_wall() -> bool:
 		and (last_clearance < dodge_margin or last_ball_count >= WALL_VOLLEY) and last_ball_dir != Vector2.ZERO
 
 
-## Which way to roll (-1 or 1 in z): toward the middle of the track.
-func roll_side(z: float) -> float:
-	if absf(z) > 0.3:
-		return -signf(z)
+## Which way to roll (-1 or 1 in z): toward the middle of the track, or of `middle` (the walkable gap).
+func roll_side(z: float, middle := 0.0) -> float:
+	if absf(z - middle) > 0.3:
+		return -signf(z - middle)
 	return 1.0 if _rng.randf() < 0.5 else -1.0
 
 

@@ -62,7 +62,7 @@ The main menu has a difficulty slider from 1 to 10 (kept for next time). The poi
 
 ## Levels
 
-The game has four levels: Straight, S-bend, Zig-zag and Bridge. When the AI gets across (the player failed) the game moves to the next level and the player gets one more cannon for the rest of the run (a run starts with 4). When the AI is knocked off the same level is played again. After the last level it starts again at level 1. On a new level the cannons are cleared.
+The game has ten levels: 1 Straight, 2 S-bend, 3 Zig-zag, 4 Bridge, 5 Gatehouse (a slalom of walls on the path), 6 Pipeworks (an S-bend with pillars), 7 Boiler Yard (wide, with blocks to weave between), 8 Hairpin (a U-turn with a wall between the legs), 9 Narrows (very narrow, with long walls beside it) and 10 Foundry Gauntlet (the zig-zag with walls on the path and at the corners). Walls on the path always leave a gap of at least 0.8 m, and the AI looks 3 m ahead and steers through it. When the AI gets across (the player failed) the game moves to the next level and the player gets one more cannon for the rest of the run (a run starts with 4). When the AI is knocked off the same level is played again. After the last level it starts again at level 1. On a new level the cannons are cleared.
 
 Before every run there is a build phase: the AI waits on the blue pad while you place cannons (left click), move them (drag a cannon) or remove them (right click), and you press Start (or Space) to begin. While the AI walks the cannons are locked. The build phase comes at the start of a game, on every new level, and after "10 more rounds" (then the cannons stay and can be moved). A knock-off in the middle of ten rounds just goes on to the next round.
 

@@ -18,6 +18,11 @@ func _cross(t, main: Node3D, frames := 90) -> void:
 	runner.brain_enabled = false
 	for i in frames:
 		await t.physics_frame
+	# After ten rounds the game asks whether to go on: say yes.
+	if main.get_tree().paused:
+		main.get_node("RunEnd").get_node("%More").pressed.emit()
+		for i in 30:
+			await t.physics_frame
 
 
 func run(t) -> void:
@@ -46,13 +51,12 @@ func run(t) -> void:
 		await t.physics_frame
 	t.check(main.level_index == 1 and main.max_cannons() == 5, "being knocked off repeats the level")
 
-	# Across level 2, 3 and 4: back to level 1 with 8 cannons.
+	# Across level 2 to 10: every crossing is a fail with one more cannon, and after the last level it is level 1 again.
+	for level in range(2, Levels.count()):
+		await _cross(t, main)
+		t.check(main.level_index == level and main.max_cannons() == 4 + level, "level %d after fail %d" % [level + 1, level])
 	await _cross(t, main)
-	t.check(main.level_index == 2 and main.max_cannons() == 6, "level 3 after the second fail")
-	await _cross(t, main)
-	t.check(main.level_index == 3 and main.max_cannons() == 7, "level 4 after the third fail")
-	await _cross(t, main)
-	t.check(main.level_index == 0 and main.max_cannons() == 8, "after the last level it starts again at level 1")
+	t.check(main.level_index == 0 and main.max_cannons() == 4 + Levels.count(), "after the last level it starts again at level 1")
 	main.queue_free()
 	await t.physics_frame
 
