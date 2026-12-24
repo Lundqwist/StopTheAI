@@ -1,0 +1,28 @@
+StopTheAI for Windows (x64) - install
+=====================================
+
+The folder holds:
+  StopTheAI_<version>_x64.msix   the game (signed, self-contained: nothing else to install)
+  StopTheAI.cer                  the public signing certificate (CN=Lundqwist), no private key
+
+Once per PC: trust the certificate
+----------------------------------
+(Skip this if LunaReader, LunaDisplay or AI Jobsearch is already installed: it is the same certificate.)
+1. Double-click StopTheAI.cer and choose "Install Certificate...".
+2. Store Location: "Local Machine" (needs admin), Next.
+3. "Place all certificates in the following store", Browse, choose "Trusted People", OK, Next, Finish.
+
+   Or in an admin PowerShell, in this folder:
+     Import-Certificate -FilePath .\StopTheAI.cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople
+
+Install or update the game
+--------------------------
+4. Double-click the .msix and choose Install (or Update).
+   Or in a normal PowerShell, in this folder:
+     Add-AppxPackage -Path (Get-ChildItem *.msix | Sort-Object Name | Select-Object -Last 1).FullName
+
+StopTheAI is then in the Start menu. It needs a graphics card with Vulkan or Direct3D 12 support.
+Left click places a cannon, right click removes one, Space starts the run. During the run the camera follows
+the AI: the mouse swings the view, W and S zoom, A and D turn, Q and E tilt. F switches to a free camera,
+Tab frees the mouse and Esc pauses.
+The highscores and settings stay on the PC. Uninstalling the game (Settings > Apps) may delete them.

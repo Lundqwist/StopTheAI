@@ -38,7 +38,7 @@ A level can have wall sections, listed under `"barriers"` in its definition in `
 
 ## Camera
 
-In the build phase the camera looks straight down at the track so cannons are placed with the mouse. When the run starts it flies behind the start pad and becomes a free camera: the mouse looks around (the mouse is captured), W A S D fly along the view, Q and E go down and up, Shift is three times faster, Tab frees the mouse (and captures it again), Esc pauses (the mouse is free in the pause menu and the run-end dialog). The camera stays within 15 m of the level and between 1.5 and 30 m high. The code is `scripts/game_camera.gd`.
+In the build phase the camera looks straight down at the track so cannons are placed with the mouse. When the run starts it follows the AI: the mouse swings the view round it (the mouse is captured), W and S zoom, A and D turn and Q and E tilt. F switches to a free camera and back: the mouse looks around, W A S D fly along the view, Q and E go down and up and Shift is three times faster. Tab frees the mouse (and captures it again), Esc pauses (the mouse is free in the pause menu and the run-end dialog). The free camera stays within 15 m of the level and between 1.5 and 30 m high. The code is `scripts/game_camera.gd`.
 
 ## Highscores
 
@@ -89,6 +89,14 @@ godot --headless --path . --export-release "Windows Desktop" build/StopTheAI.exe
 ```
 
 `build/` is not committed.
+
+## Install package
+
+```
+powershell -ExecutionPolicy Bypass -File packaging\build-windows.ps1 -Version 1.0.0.0
+```
+
+Runs the tests, exports the game and makes a signed MSIX in `build/windows/`, with the public certificate and `INSTALL.txt`. It needs the Windows SDK and the `CN=Lundqwist` signing certificate. The logos are rendered by `tools/blender/render_logo.py`.
 
 ## Layout
 
