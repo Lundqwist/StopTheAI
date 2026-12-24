@@ -96,7 +96,7 @@ godot --headless --path . --export-release "Windows Desktop" build/StopTheAI.exe
 powershell -ExecutionPolicy Bypass -File packaging\build-windows.ps1 -Version 1.0.0.0
 ```
 
-Runs the tests, exports the game and makes a signed MSIX in `build/windows/`, with the public certificate and `INSTALL.txt`. It needs the Windows SDK and the `CN=Lundqwist` signing certificate. The logos are rendered by `tools/blender/render_logo.py`.
+Runs the tests, exports the game and makes a signed MSIX in `build/windows/`, with the public certificate and `INSTALL.txt`, plus a zip of the game that runs without installing. It needs the Windows SDK and the `CN=Lundqwist` signing certificate. The logos are rendered by `tools/blender/render_logo.py`.
 
 ## Layout
 
