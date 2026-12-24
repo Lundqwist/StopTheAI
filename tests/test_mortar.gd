@@ -57,12 +57,15 @@ func run(t) -> void:
 		var centre := runner.global_position + Vector3(-case[1], -0.5, 0)
 		var s := _shell(main, centre)
 		s.explode()
-		await t.physics_frame
+		# Counted at once: the main blast hits inside explode(). The bomblets go off later, at a random
+		# angle, and may hit the AI a second time.
 		t.check((hits[0] == 1) == case[2], "a blast %s %.1f m away %s the AI" % [case[0], case[1], "hits" if case[2] else "misses"])
+		var learned: int = runner.brain.hits
+		await t.physics_frame
 		if case[2]:
 			for i in 10:
 				await t.physics_frame
-			t.check(runner.global_position.x > centre.x + 1.0 and runner.brain.hits == 1, "it is thrown away from the centre, and learns from it")
+			t.check(runner.global_position.x > centre.x + 1.0 and learned == 1, "it is thrown away from the centre, and learns from it")
 		main.queue_free()
 		await t.physics_frame
 
