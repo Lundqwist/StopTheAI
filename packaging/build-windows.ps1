@@ -1,6 +1,7 @@
 <#
 .SYNOPSIS
-  Builds the signed x64 MSIX of StopTheAI and puts it, the public certificate and the install steps in one folder.
+  Builds the signed x64 MSIX of StopTheAI and puts it, the public certificate and the install steps in one folder,
+  plus a zip of the game that runs without installing.
 
 .DESCRIPTION
   1. Imports the assets and runs the tests.
@@ -9,6 +10,7 @@
   4. Signs it with the CN=Lundqwist code-signing certificate from Cert:\CurrentUser\My, by thumbprint (signtool).
      The private key stays in the certificate store; nothing secret is written anywhere.
   5. Copies the .msix, StopTheAI.cer and INSTALL.txt into the output folder.
+  The zip holds the exported game and packaging\README-zip.txt (as README.txt).
 
 .PARAMETER Version
   Four-part package version, for example 1.0.1.0. Raise it for every update, or Windows will not update the game.
@@ -70,11 +72,17 @@ try {
     # The console wrapper is only for debugging.
     Get-ChildItem $stage -Filter *.console.exe | Remove-Item
 
+    New-Item -ItemType Directory -Force $OutDir | Out-Null
+    $zip = Join-Path $OutDir "StopTheAI_${Version}_x64.zip"
+    $readme = Join-Path $stage 'README.txt'
+    Copy-Item (Join-Path $PSScriptRoot 'README-zip.txt') $readme
+    Compress-Archive -Path $exe, $readme -DestinationPath $zip -Force
+    Remove-Item $readme
+
     Copy-Item (Join-Path $PSScriptRoot 'Assets\*.png') (Join-Path $stage 'Assets')
     (Get-Content (Join-Path $PSScriptRoot 'AppxManifest.xml') -Raw).Replace('@VERSION@', $Version) |
         Set-Content -Encoding utf8 (Join-Path $stage 'AppxManifest.xml')
 
-    New-Item -ItemType Directory -Force $OutDir | Out-Null
     $msix = Join-Path $OutDir "StopTheAI_${Version}_x64.msix"
 
     Write-Host 'Packing...'
